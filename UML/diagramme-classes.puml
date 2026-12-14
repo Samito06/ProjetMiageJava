@@ -1,0 +1,230 @@
+@startuml DoctoPasLibre
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+hide empty members
+title DoctoPasLibre - Diagramme de classes (Phase 1)
+
+note as N1
+  Getters / setters non représentés.
+  Persistance : fichiers JSON (hors diagramme).
+  US.U.NI.7 (présentation de la plateforme) : page statique, aucune méthode.
+end note
+
+' ================= Utilisateurs =================
+' US.U.NI.1-3, US.U.I.1-7
+abstract class Utilisateur {
+  # id : long
+  # nom : String
+  # prenom : String
+  # dateNaissance : LocalDate
+  # email : String
+  # motDePasse : String
+  # consentements : Map<String, Boolean>
+  # notifications : List<String>
+  + {static} creerCompte(nom : String, prenom : String, dateNaissance : LocalDate, email : String, mdp : String, role : String) : Utilisateur
+  + {static} seConnecter(email : String, mdp : String) : Utilisateur
+  + {static} reinitialiserMotDePasse(email : String) : void
+  + seDeconnecter() : void
+  + modifierProfil(nom : String, prenom : String, email : String) : void
+  + changerMotDePasse(ancien : String, nouveau : String) : void
+  + supprimerCompte() : void
+  + exporterDonnees() : String
+  + modifierConsentement(type : String, accorde : boolean) : void
+  + notifier(message : String) : void
+  + consulterNotifications() : List<String>
+  + marquerNotificationsLues() : void
+}
+
+' US.P.S.4, 6-8 + notation des médecins
+class Patient {
+  - sommeDue : double
+  + prendreRendezVous(m : Medecin, s : Specialite, c : Creneau, motif : String) : RendezVous
+  + consulterHistorique() : List<RendezVous>
+  + noter(r : RendezVous, note : int) : void
+  + payer(montant : double) : void
+  + souscrireSantePlus() : PatientSantePlus
+}
+
+' US.P.S+.1, 3-9
+class PatientSantePlus {
+  - disponibilites : List<Creneau>
+  - coordonneesBancaires : String
+  - mutuelle : String
+  + rechercheAvancee(ville : String, specialites : List<String>, du : LocalDate, au : LocalDate, plage : Creneau) : List<Medecin>
+  + definirDisponibilites(d : List<Creneau>) : void
+  + genererParcours(o : Ordonnance) : List<RendezVous>
+  + remplacerProposition(r : RendezVous, m : Medecin, c : Creneau) : RendezVous
+  + consulterDocuments() : List<Ordonnance>
+  + renseignerInfosAdministratives(coordonneesBancaires : String, mutuelle : String) : void
+  + payer(montant : double) : void
+  + resilierSantePlus() : Patient
+}
+
+' US.U.NI.4, 6, US.P.S.1-3, US.M.01, 05-08, 14, 15, 18
+class Medecin {
+  - numeroRPPS : String
+  - adresseCabinet : String
+  - note : double
+  - nombreNotes : int
+  - verifie : boolean
+  - certifications : List<String>
+  - coordonneesBancaires : String
+  - delaiAnnulationHeures : int
+  - patientsBloques : List<Patient>
+  - specialites : List<Specialite>
+  + {static} rechercher(ville : String, specialite : String) : List<Medecin>
+  + getFiche() : String
+  + ajouterSpecialite(s : Specialite) : void
+  + renseignerAdresseCabinet(adresse : String) : void
+  + definirPolitiqueAnnulation(p : PolitiqueAnnulation, delaiHeures : int) : void
+  + fournirCertifications(documents : List<String>) : void
+  + renseignerCoordonneesBancaires(iban : String) : void
+  + passerPremium(s : Specialite) : void
+  + consulterAgenda() : List<RendezVous>
+  + redigerOrdonnance(p : Patient, s : Specialite) : Ordonnance
+  + recevoirPaiement(montant : double) : void
+}
+
+' US.MR.1-5
+class Moderateur {
+  + consulterDossiersEnAttente() : List<Medecin>
+  + consulterCertifications(m : Medecin) : List<String>
+  + validerMedecin(m : Medecin, accepte : boolean, motif : String) : void
+}
+
+' US.PH1-4
+class Pharmaceutique {
+  - nomPharmacie : String
+  - adresse : String
+  - stock : Map<String, Integer>
+  + configurerMedicament(nom : String, quantite : int, specialites : List<String>) : void
+  + consulterOrdonnance(id : long) : Ordonnance
+  + delivrer(o : Ordonnance, medicaments : List<String>) : void
+}
+
+Utilisateur <|-- Patient
+Utilisateur <|-- Medecin
+Utilisateur <|-- Moderateur
+Utilisateur <|-- Pharmaceutique
+Patient <|-- PatientSantePlus
+
+' ================= Spécialités =================
+' US.U.NI.5, US.M.02-04, US.M.12, US.MC, US.MD, US.MK
+class Specialite {
+  - libelle : String
+  - actif : boolean
+  - honoraires : double
+  - premium : boolean
+  - disponibilites : List<Creneau>
+  - {static} libellesDisponibles : List<String>
+  - {static} medicamentsAssocies : Map<String, List<String>>
+  + {static} listerLibelles() : List<String>
+  + setActif(actif : boolean) : void
+  + definirHonoraires(montant : double) : void
+  + definirDisponibilites(d : List<Creneau>) : void
+  + capaciteParCreneau() : int
+  + estCompatible(medicament : String) : boolean
+}
+
+note top of Specialite
+  Sans spécificité dans le sujet = simple instance,
+  ex. libelle "Généraliste", "Chirurgien orthopédique",
+  "Chirurgien cardiaque".
+end note
+
+class Cardiologue {
+  + proposerSuiviRythme(p : Patient, nbJours : int) : void
+  + programmerOperation(p : Patient, date : LocalDate) : void
+}
+class Dermatologue {
+  - orientation : String
+  + choisirOrientation(orientation : String) : void
+}
+class Kinesitherapeute {
+  - capacite : int
+  + capaciteParCreneau() : int
+}
+
+Specialite <|-- Cardiologue
+Specialite <|-- Dermatologue
+Specialite <|-- Kinesitherapeute
+
+Medecin "1" *-- "0..*" Specialite
+
+' ================= Rendez-vous =================
+class Creneau {
+  - debut : LocalDateTime
+  - fin : LocalDateTime
+}
+
+enum StatutRdv {
+  PROPOSE
+  CONFIRME
+  ANNULE
+  HONORE
+  MANQUE
+}
+
+' US.P.S.5, US.P.S+.3, US.P.S+.7 (facture = RDV payé), US.M.16, US.M.19
+class RendezVous {
+  - creneau : Creneau
+  - motif : String
+  - statut : StatutRdv
+  - specialite : Specialite
+  - montantPaye : double
+  + valider() : void
+  + annuler() : void
+  + marquer(statut : StatutRdv) : void
+}
+
+' US.M.05, US.P.S.8
+interface PolitiqueAnnulation {
+  + appliquer(r : RendezVous) : void
+  + getDescription() : String
+}
+class PolitiqueSeanceDue
+class PolitiqueBlocage
+PolitiqueAnnulation <|.. PolitiqueSeanceDue
+PolitiqueAnnulation <|.. PolitiqueBlocage
+
+Patient "1" -- "0..*" RendezVous
+Medecin "1" -- "0..*" RendezVous
+Medecin "0..*" --> "1" PolitiqueAnnulation
+
+' ================= Ordonnance =================
+' US.M.09-13, US.M.17, US.MG.01, US.PH2-3, US.P.S+.7 (ordonnances + résultats)
+class Ordonnance {
+  - date : LocalDate
+  - specialitePrescripteur : Specialite
+  - medicaments : List<String>
+  - medicamentsDelivres : List<String>
+  - specialistes : List<String>
+  - analyses : List<String>
+  - resultatsAnalyses : List<String>
+  - parcoursOrdonne : boolean
+  + ajouterMedicament(nom : String) : boolean
+  + ajouterSpecialiste(libelle : String) : void
+  + ajouterAnalyse(type : String) : void
+  + definirParcours(ordonne : boolean) : void
+  + demanderPassageInfirmier(c : CabinetInfirmier) : void
+}
+
+Patient "1" -- "0..*" Ordonnance
+Medecin "1" -- "0..*" Ordonnance
+
+' ================= Partenaires =================
+' US.M.10-11 : le dépôt ajoute le résultat à l'ordonnance et notifie le médecin
+class LaboratoireAnalyse {
+  - nom : String
+  - adresse : String
+  + deposerResultat(o : Ordonnance, cheminFichier : String) : void
+}
+class CabinetInfirmier {
+  - nom : String
+  - adresse : String
+}
+
+LaboratoireAnalyse ..> Ordonnance : dépose les résultats
+Ordonnance "0..*" --> "0..1" CabinetInfirmier : passage infirmier
+
+@enduml
