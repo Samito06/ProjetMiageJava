@@ -41,6 +41,9 @@ public class Pharmaceutique extends Utilisateur {
         if (nom.isEmpty()) {
             throw new IllegalArgumentException("Le nom du médicament est obligatoire.");
         }
+        if (nom.contains(";") || nom.contains(",")) {
+            throw new IllegalArgumentException("Le nom du médicament ne doit pas contenir ; ou ,");
+        }
         if (quantite < 0) {
             throw new IllegalArgumentException("La quantité ne peut pas être négative.");
         }

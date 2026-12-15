@@ -1,21 +1,30 @@
 package controller;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import model.medical.Ordonnance;
 import model.utilisateur.Pharmaceutique;
+import persistence.StockStorage;
 import view.PharmacieView;
 
 /** Relie le menu de la pharmacie aux methodes de Pharmaceutique (US.PH1 a US.PH4). */
 public class PharmacieController {
     private final PharmacieView vue;
     private final Pharmaceutique pharmacie;
+    private final StockStorage stockage;
 
-    public PharmacieController(PharmacieView vue, Pharmaceutique pharmacie) {
+    public PharmacieController(PharmacieView vue, Pharmaceutique pharmacie, StockStorage stockage) {
         this.vue = vue;
         this.pharmacie = pharmacie;
+        this.stockage = stockage;
+        try {
+            stockage.charger(pharmacie);          // on retrouve le stock du dernier lancement
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de charger le stock : " + erreur.getMessage());
+        }
         creerOrdonnanceDeDemo();
     }
 
@@ -49,6 +58,7 @@ public class PharmacieController {
             int quantite = Integer.parseInt(vue.demanderTexte("Quantité en stock"));
             List<String> specialites = vue.demanderListe("Spécialités concernées (séparées par des virgules)");
             pharmacie.configurerMedicament(nom, quantite, specialites);
+            sauvegarder();
             vue.afficherMessage("Médicament enregistré.");
         } catch (NumberFormatException erreur) {
             vue.afficherMessage("La quantité doit être un nombre entier.");
@@ -87,10 +97,19 @@ public class PharmacieController {
         }
         try {
             pharmacie.delivrer(ordonnance, medicaments);
+            sauvegarder();
             vue.afficherMessage("Délivrance enregistrée.");
             vue.afficherOrdonnance(ordonnance);
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage("Délivrance refusée : " + erreur.getMessage());
+        }
+    }
+
+    private void sauvegarder() {
+        try {
+            stockage.sauvegarder(pharmacie);
+        } catch (IOException erreur) {
+            vue.afficherMessage("Attention : le stock n'a pas pu être sauvegardé (" + erreur.getMessage() + ").");
         }
     }
 

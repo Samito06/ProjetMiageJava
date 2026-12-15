@@ -3,3 +3,5 @@
 /data/json/utilisateurs.json
 /data/json/utilisateurs.json.lock
 /data/json/comptes-*.tmp
+# Stock des pharmacies (donnees locales)
+/data/pharmacies/
