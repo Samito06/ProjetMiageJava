@@ -1,9 +1,14 @@
 package controller;
 
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.NoSuchElementException;
 
 import model.paiement.Paiement;
 import model.paiement.PaiementSimule;
+import model.utilisateur.Consentement;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
 import view.PatientView;
@@ -26,7 +31,10 @@ public class PatientController {
             try {
                 String choix = vue.demanderChoix(patient);
                 if (choix.equals("0")) {
+                    vue.afficherMessage("Tu es déconnecté.");
                     continuer = false;
+                } else if (choix.equals("4")) {
+                    vue.afficherConfigurationCompte(patient);
                 } else if (patient instanceof PatientSantePlus) {
                     patient = traiterChoixSantePlus((PatientSantePlus) patient, choix);
                 } else {
@@ -39,7 +47,6 @@ public class PatientController {
                 continuer = false; // fin de la saisie clavier
             }
         }
-        vue.afficherMessage("Au revoir !");
     }
 
     // Menu du patient santé (gratuit)
@@ -64,11 +71,7 @@ public class PatientController {
     private Patient traiterChoixSantePlus(PatientSantePlus patient, String choix) {
         switch (choix) {
             case "1": // US.P.S+.8 : informations administratives
-                String iban = vue.demanderTexte("IBAN");
-                String mutuelle = vue.demanderTexte("Mutuelle");
-                String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
-                patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
-                vue.afficherInfosAdministratives(patient);
+                renseignerInfosAdministratives(patient);
                 return patient;
             case "2": // US.P.S.6 : historique
                 vue.afficherHistorique(patient);
@@ -79,9 +82,157 @@ public class PatientController {
                 }
                 vue.afficherMessage("Vous restez santé+.");
                 return patient;
+            case "4": // US.P.S+.5 : définir mes disponibilités
+                gererDisponibilites(patient);
+                return patient;
+            case "5": // US.P.S+.2 : configurer mon compte et mes consentements
+                configurerCompte(patient);
+                return patient;
+            case "6": // US.P.S+.9 : paiement automatique (simulation, en attendant les vraies consultations)
+                simulerPaiementAutomatique(patient);
+                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
+        }
+    }
+
+    // US.P.S+.8 : utilisé par le menu santé+ (choix 1) et par la configuration du compte (US.P.S+.2)
+    private void renseignerInfosAdministratives(PatientSantePlus patient) {
+        String iban = vue.demanderTexte("IBAN");
+        String mutuelle = vue.demanderTexte("Mutuelle");
+        String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
+        patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
+        vue.afficherInfosAdministratives(patient);
+    }
+
+    // ===== US.P.S+.9 : paiement automatique =====
+    // Les consultations n'existent pas encore : on saisit les montants à la main pour tester.
+    // Plus tard, la consultation appellera directement patient.payerResteACharge(...).
+    private void simulerPaiementAutomatique(PatientSantePlus patient) {
+        BigDecimal prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
+        BigDecimal rembourse = lireMontant(vue.demanderTexte("Montant remboursé par la sécu et la mutuelle (€)"));
+        BigDecimal preleve = patient.payerResteACharge(prix, rembourse, paiement);
+        if (preleve.compareTo(BigDecimal.ZERO) == 0) {
+            vue.afficherMessage("Tout est remboursé : rien à payer.");
+        } else {
+            vue.afficherMessage("Reste à charge de " + preleve + " € réglé automatiquement. Rien à avancer au cabinet !");
+        }
+        vue.afficherMessage("Total déjà réglé automatiquement : " + patient.totalPaiementsAutomatiques() + " €");
+    }
+
+    // Accepte "25", "25.50" ou "25,50" (virgule à la française)
+    private BigDecimal lireMontant(String saisie) {
+        BigDecimal montant;
+        try {
+            montant = new BigDecimal(saisie.strip().replace(",", "."));
+        } catch (NumberFormatException erreur) {
+            throw new IllegalArgumentException("Montant invalide : écrivez par exemple 25,50.");
+        }
+        // pas plus de 2 chiffres après la virgule : on paie en centimes
+        if (montant.scale() > 2) {
+            throw new IllegalArgumentException("Montant invalide : 2 chiffres après la virgule au maximum.");
+        }
+        return montant;
+    }
+
+    // ===== US.P.S+.2 : configurer mon compte et mes consentements =====
+    // Sous-menu : on affiche le compte, puis le patient change un consentement ou ses infos, jusqu'au retour (0)
+    private void configurerCompte(PatientSantePlus patient) {
+        boolean continuer = true;
+        while (continuer) {
+            vue.afficherCompte(patient);
+            String choix = vue.demanderChoixCompte();
+            try {
+                if (choix.equals("0")) {
+                    continuer = false;
+                } else if (choix.equalsIgnoreCase("i")) {
+                    renseignerInfosAdministratives(patient);
+                } else {
+                    Consentement consentement = lireConsentement(choix);
+                    patient.changerConsentement(consentement);
+                    String reponse = patient.aConsenti(consentement) ? "donné" : "retiré";
+                    vue.afficherMessage("Consentement " + reponse + " : " + consentement.getDescription());
+                }
+            } catch (IllegalArgumentException erreur) {
+                vue.afficherMessage("Erreur : " + erreur.getMessage());
+            }
+        }
+    }
+
+    // "1" -> le premier consentement de l'enum, "2" -> le deuxième, etc.
+    private Consentement lireConsentement(String saisie) {
+        int numero = lireNombre(saisie);
+        Consentement[] tous = Consentement.values();
+        if (numero < 1 || numero > tous.length) {
+            throw new IllegalArgumentException("Numéro de consentement inexistant.");
+        }
+        return tous[numero - 1]; // le tableau commence à l'indice 0
+    }
+
+    // ===== US.P.S+.5 : définir mes disponibilités =====
+    // Petit sous-menu : on affiche la liste, puis on ajoute ou supprime, jusqu'au retour (0)
+    private void gererDisponibilites(PatientSantePlus patient) {
+        boolean continuer = true;
+        while (continuer) {
+            vue.afficherDisponibilites(patient.consulterDisponibilites());
+            String choix = vue.demanderChoixDisponibilites();
+            try {
+                if (choix.equalsIgnoreCase("a")) {
+                    DayOfWeek jour = lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)"));
+                    LocalTime debut = lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"));
+                    LocalTime fin = lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"));
+                    patient.ajouterDisponibilite(jour, debut, fin);
+                    vue.afficherMessage("Disponibilité ajoutée.");
+                } else if (choix.equalsIgnoreCase("s")) {
+                    int numero = lireNombre(vue.demanderTexte("Numéro de la disponibilité à supprimer"));
+                    patient.supprimerDisponibilite(numero);
+                    vue.afficherMessage("Disponibilité supprimée.");
+                } else if (choix.equals("0")) {
+                    continuer = false;
+                } else {
+                    vue.afficherMessage("Choix invalide.");
+                }
+            } catch (IllegalArgumentException erreur) {
+                // une erreur de saisie ne fait pas quitter le sous-menu
+                vue.afficherMessage("Erreur : " + erreur.getMessage());
+            }
+        }
+    }
+
+    // "1" -> lundi, ..., "7" -> dimanche
+    private DayOfWeek lireJour(String saisie) {
+        int numero = lireNombre(saisie);
+        if (numero < 1 || numero > 7) {
+            throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");
+        }
+        return DayOfWeek.of(numero);
+    }
+
+    // Accepte "09:00", "9:00", "9h00", "9h" ou "9"
+    private LocalTime lireHeure(String saisie) {
+        String texte = saisie.strip().toLowerCase().replace("h", ":");
+        if (!texte.contains(":")) {
+            texte = texte + ":"; // "9" devient "9:"
+        }
+        if (texte.endsWith(":")) {
+            texte = texte + "00"; // "9:" devient "9:00"
+        }
+        if (texte.indexOf(':') == 1) {
+            texte = "0" + texte; // "9:00" devient "09:00"
+        }
+        try {
+            return LocalTime.parse(texte);
+        } catch (DateTimeParseException erreur) {
+            throw new IllegalArgumentException("Heure invalide : écrivez par exemple 09:00.");
+        }
+    }
+
+    private int lireNombre(String saisie) {
+        try {
+            return Integer.parseInt(saisie.strip());
+        } catch (NumberFormatException erreur) {
+            throw new IllegalArgumentException("Merci d'entrer un nombre.");
         }
     }
 }

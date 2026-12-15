@@ -43,7 +43,6 @@ public class PharmacieController {
                 case "3" -> consulterOrdonnance();
                 case "4" -> delivrer();
                 case "0" -> {
-                    vue.afficherMessage("Au revoir !");
                     continuer = false;
                 }
                 default -> vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 4.");
