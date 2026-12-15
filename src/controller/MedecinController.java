@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 import model.specialite.Specialite;
+import model.utilisateur.Disponibilite;
 import model.utilisateur.Medecin;
 import persistence.JsonStorage;
 import view.AccueilView;
@@ -110,6 +111,37 @@ public class MedecinController {
         }
         vue.afficherMessage("Numéro invalide. Saisissez un nombre de 0 à " + elements.size() + ".");
         return -1;
+    }
+
+    // US.M.03 : ajouter un horaire de disponibilité à l'une de ses spécialités.
+    public void definirDisponibilites(Medecin medecin) {
+        List<Specialite> specialites = medecin.getSpecialites();
+        List<String> libelles = new ArrayList<>();
+        for (Specialite specialite : specialites) {
+            libelles.add(specialite.getLibelle() + " " + specialite.getDisponibilites());
+        }
+        if (libelles.isEmpty()) {
+            vue.afficherMessage("Ajoutez d'abord une spécialité.");
+            return;
+        }
+        int numero = choisir("Spécialité et disponibilités actuelles", libelles);
+        if (numero < 0) {
+            return;
+        }
+        try {
+            Disponibilite disponibilite = new Disponibilite(
+                    PatientController.lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)")),
+                    PatientController.lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)")),
+                    PatientController.lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)")));
+            medecin.ajouterDisponibilite(specialites.get(numero), disponibilite);
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Disponibilité ajoutée : " + disponibilite + ".");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
     }
 
     // US.M.06 : fournir un diplôme ou une certification à faire vérifier par la modération.

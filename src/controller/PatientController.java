@@ -201,7 +201,7 @@ public class PatientController {
     }
 
     // "1" -> lundi, ..., "7" -> dimanche
-    private DayOfWeek lireJour(String saisie) {
+    static DayOfWeek lireJour(String saisie) {
         int numero = lireNombre(saisie);
         if (numero < 1 || numero > 7) {
             throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");
@@ -210,7 +210,7 @@ public class PatientController {
     }
 
     // Accepte "09:00", "9:00", "9h00", "9h" ou "9"
-    private LocalTime lireHeure(String saisie) {
+    static LocalTime lireHeure(String saisie) {
         String texte = saisie.strip().toLowerCase().replace("h", ":");
         if (!texte.contains(":")) {
             texte = texte + ":"; // "9" devient "9:"
@@ -228,7 +228,7 @@ public class PatientController {
         }
     }
 
-    private int lireNombre(String saisie) {
+    private static int lireNombre(String saisie) {
         try {
             return Integer.parseInt(saisie.strip());
         } catch (NumberFormatException erreur) {

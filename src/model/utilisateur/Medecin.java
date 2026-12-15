@@ -52,4 +52,19 @@ public class Medecin extends Utilisateur {
     public List<String> getCertifications() {
         return Collections.unmodifiableList(certifications);
     }
+
+    // US.M.03 : horaires de disponibilité par spécialité, sans chevauchement entre deux spécialités.
+    public void ajouterDisponibilite(Specialite specialite, Disponibilite nouvelle) {
+        if (!specialites.contains(specialite)) {
+            throw new IllegalArgumentException("Tu n'es pas référencé dans cette spécialité.");
+        }
+        for (Specialite s : specialites) {
+            for (Disponibilite d : s.getDisponibilites()) {
+                if (d.chevauche(nouvelle)) {
+                    throw new IllegalArgumentException("Chevauche " + d + " (" + s.getLibelle() + ").");
+                }
+            }
+        }
+        specialite.ajouterDisponibilite(nouvelle);
+    }
 }

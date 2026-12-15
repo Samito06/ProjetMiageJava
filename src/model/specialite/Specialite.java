@@ -1,6 +1,10 @@
 package model.specialite;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+
+import model.utilisateur.Disponibilite;
 
 /** Spécialité pour laquelle un médecin est référencé. Chaque médecin possède ses propres instances. */
 public class Specialite {
@@ -13,6 +17,7 @@ public class Specialite {
             "Chirurgien cardiaque");
 
     private final String libelle;
+    private final List<Disponibilite> disponibilites = new ArrayList<>();
 
     public Specialite(String libelle) {
         if (!libellesDisponibles.contains(libelle)) {
@@ -37,5 +42,14 @@ public class Specialite {
 
     public String getLibelle() {
         return libelle;
+    }
+
+    // US.M.03 : passer par Medecin.ajouterDisponibilite, qui vérifie les chevauchements entre spécialités.
+    public void ajouterDisponibilite(Disponibilite disponibilite) {
+        disponibilites.add(disponibilite);
+    }
+
+    public List<Disponibilite> getDisponibilites() {
+        return Collections.unmodifiableList(disponibilites);
     }
 }

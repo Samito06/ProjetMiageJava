@@ -9,7 +9,9 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import model.specialite.Specialite;
+import model.utilisateur.Disponibilite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
@@ -41,6 +44,7 @@ public class JsonStorage {
             // Champ facultatif : les comptes enregistrés avant US.M.01 ne l'ont pas.
             + "(?:,\\s*\"specialites\"\\s*:\\s*(?<specialites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"certifications\"\\s*:\\s*(?<certifications>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -67,7 +71,7 @@ public class JsonStorage {
         });
     }
 
-    // US.M.01, US.M.06 : réécrit les spécialités et certifications enregistrées du médecin.
+    // US.M.01, US.M.03, US.M.06 : réécrit les spécialités, disponibilités et certifications du médecin.
     public void enregistrerMedecin(Medecin medecin) throws IOException {
         String id = medecin.getId().toString();
         modifier(comptes -> {
@@ -197,6 +201,15 @@ public class JsonStorage {
                     medecin.ajouterSpecialite(Specialite.creer(libelle));
                 }
                 medecin.fournirCertifications(lireListe(lecteur.group("certifications")));
+                for (String horaire : lireListe(lecteur.group("disponibilites"))) {
+                    String[] p = horaire.split(";"); // spécialité;jour;début;fin
+                    for (Specialite specialite : medecin.getSpecialites()) {
+                        if (specialite.getLibelle().equals(p[0])) {
+                            medecin.ajouterDisponibilite(specialite, new Disponibilite(DayOfWeek.valueOf(p[1]),
+                                    LocalTime.parse(p[2]), LocalTime.parse(p[3])));
+                        }
+                    }
+                }
                 utilisateur = medecin;
             } else if (type.equals("PHARMACEUTIQUE")) {
                 utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
@@ -242,11 +255,17 @@ public class JsonStorage {
                 + ", \"empreinteMotDePasse\": " + chaine(empreinte);
         if (medecin != null) {
             List<String> libelles = new ArrayList<>();
+            List<String> disponibilites = new ArrayList<>();
             for (Specialite specialite : medecin.getSpecialites()) {
                 libelles.add(specialite.getLibelle());
+                for (Disponibilite d : specialite.getDisponibilites()) {
+                    disponibilites.add(String.join(";", specialite.getLibelle(), d.getJour().name(),
+                            d.getDebut().toString(), d.getFin().toString()));
+                }
             }
             json += ", \"specialites\": " + ecrireListe(libelles)
-                    + ", \"certifications\": " + ecrireListe(medecin.getCertifications());
+                    + ", \"certifications\": " + ecrireListe(medecin.getCertifications())
+                    + ", \"disponibilites\": " + ecrireListe(disponibilites);
         }
         return json + "}";
     }
