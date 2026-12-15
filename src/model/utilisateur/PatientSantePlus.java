@@ -1,5 +1,6 @@
 package model.utilisateur;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import model.paiement.Paiement;
 import model.rendezvous.RendezVous;
 
 /** Patient abonné santé+ : il a accès aux services avancés. */
@@ -157,6 +159,54 @@ public class PatientSantePlus extends Patient {
         } else {
             consentements.add(consentement);
         }
+    }
+
+    // ===== US.P.S+.9 : paiement automatique =====
+    // Le reste à charge (dépassements inclus) est payé depuis le compte du patient,
+    // pour qu'il n'ait rien à avancer au cabinet.
+    // Ici on garde la liste des montants déjà prélevés automatiquement.
+    private final List<BigDecimal> paiementsAutomatiques = new ArrayList<>();
+
+    // Calcule le reste à charge puis le prélève. Renvoie le montant prélevé (0 si rien à payer).
+    // prixConsultation : ce que demande le médecin, dépassements d'honoraires compris
+    // montantRembourse : ce que remboursent la sécu et la mutuelle
+    public BigDecimal payerResteACharge(BigDecimal prixConsultation, BigDecimal montantRembourse, Paiement paiement) {
+        // 1. Le patient doit avoir tout prévu pour qu'on paie à sa place
+        if (!infosAdministrativesCompletes()) {
+            throw new IllegalArgumentException("Renseignez d'abord vos informations administratives (IBAN, mutuelle, sécu).");
+        }
+        if (!aConsenti(Consentement.PAIEMENT_AUTOMATIQUE)) {
+            throw new IllegalArgumentException("Vous n'avez pas autorisé le paiement automatique (menu 5, consentement 3).");
+        }
+        // 2. Les montants doivent avoir du sens
+        if (prixConsultation == null || prixConsultation.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Le prix de la consultation doit être positif.");
+        }
+        if (montantRembourse == null || montantRembourse.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Le remboursement ne peut pas être négatif.");
+        }
+        // 3. Reste à charge = prix - remboursement (jamais négatif)
+        BigDecimal resteACharge = prixConsultation.subtract(montantRembourse);
+        if (resteACharge.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO; // tout est remboursé : rien à prélever
+        }
+        // 4. On paie, puis on garde une trace du paiement
+        paiement.payer(resteACharge);
+        paiementsAutomatiques.add(resteACharge);
+        return resteACharge;
+    }
+
+    // Le total déjà prélevé automatiquement (on additionne la liste)
+    public BigDecimal totalPaiementsAutomatiques() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (BigDecimal montant : paiementsAutomatiques) {
+            total = total.add(montant);
+        }
+        return total;
+    }
+
+    public int nombrePaiementsAutomatiques() {
+        return paiementsAutomatiques.size();
     }
 
     // ===== US.P.S+.1 : arrêter l'abonnement santé+ =====

@@ -27,6 +27,7 @@ public class PatientView {
             System.out.println("3. Arrêter mon abonnement santé+");
             System.out.println("4. Définir mes disponibilités");
             System.out.println("5. Configurer mon compte et mes consentements");
+            System.out.println("6. Paiement automatique : simuler le règlement d'une consultation");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
@@ -87,6 +88,8 @@ public class PatientView {
         System.out.println("Abonnement : santé+");
         afficherInfosAdministratives(patient);
         System.out.println("Disponibilités enregistrées : " + patient.consulterDisponibilites().size());
+        System.out.println("Paiements automatiques : " + patient.nombrePaiementsAutomatiques()
+                + " (total " + patient.totalPaiementsAutomatiques() + " €)");
         System.out.println();
         System.out.println("--- Mes consentements ---");
         Consentement[] tous = Consentement.values(); // tous les consentements de l'enum, dans l'ordre

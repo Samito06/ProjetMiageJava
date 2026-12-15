@@ -1,5 +1,6 @@
 package controller;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -85,6 +86,9 @@ public class PatientController {
             case "5": // US.P.S+.2 : configurer mon compte et mes consentements
                 configurerCompte(patient);
                 return patient;
+            case "6": // US.P.S+.9 : paiement automatique (simulation, en attendant les vraies consultations)
+                simulerPaiementAutomatique(patient);
+                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
@@ -98,6 +102,30 @@ public class PatientController {
         String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
         patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
         vue.afficherInfosAdministratives(patient);
+    }
+
+    // ===== US.P.S+.9 : paiement automatique =====
+    // Les consultations n'existent pas encore : on saisit les montants à la main pour tester.
+    // Plus tard, la consultation appellera directement patient.payerResteACharge(...).
+    private void simulerPaiementAutomatique(PatientSantePlus patient) {
+        BigDecimal prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
+        BigDecimal rembourse = lireMontant(vue.demanderTexte("Montant remboursé par la sécu et la mutuelle (€)"));
+        BigDecimal preleve = patient.payerResteACharge(prix, rembourse, paiement);
+        if (preleve.compareTo(BigDecimal.ZERO) == 0) {
+            vue.afficherMessage("Tout est remboursé : rien à payer.");
+        } else {
+            vue.afficherMessage("Reste à charge de " + preleve + " € réglé automatiquement. Rien à avancer au cabinet !");
+        }
+        vue.afficherMessage("Total déjà réglé automatiquement : " + patient.totalPaiementsAutomatiques() + " €");
+    }
+
+    // Accepte "25", "25.50" ou "25,50" (virgule à la française)
+    private BigDecimal lireMontant(String saisie) {
+        try {
+            return new BigDecimal(saisie.strip().replace(",", "."));
+        } catch (NumberFormatException erreur) {
+            throw new IllegalArgumentException("Montant invalide : écrivez par exemple 25,50.");
+        }
     }
 
     // ===== US.P.S+.2 : configurer mon compte et mes consentements =====
