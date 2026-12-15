@@ -76,6 +76,8 @@ public class AccueilController {
         while (!choix.equals("0")) {
             if (utilisateur instanceof Medecin medecin && choix.equals("1")) {
                 medecins.gererSpecialites(medecin);
+            } else if (utilisateur instanceof Medecin medecin && choix.equals("2")) {
+                medecins.fournirCertification(medecin);
             } else {
                 vue.afficherMessage("Choix invalide.");
             }

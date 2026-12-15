@@ -10,6 +10,7 @@ import model.specialite.Specialite;
 
 public class Medecin extends Utilisateur {
     private final List<Specialite> specialites = new ArrayList<>();
+    private final List<String> certifications = new ArrayList<>();
 
     public Medecin(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         super(id, nom, prenom, dateNaissance, email);
@@ -36,5 +37,19 @@ public class Medecin extends Utilisateur {
 
     public List<Specialite> getSpecialites() {
         return Collections.unmodifiableList(specialites);
+    }
+
+    // US.M.06 : diplômes et certifications fournis pour la vérification par la modération.
+    public void fournirCertifications(List<String> documents) {
+        for (String document : documents) {
+            if (document == null || document.isBlank() || certifications.contains(document)) {
+                throw new IllegalArgumentException("Document vide ou déjà fourni.");
+            }
+        }
+        certifications.addAll(documents);
+    }
+
+    public List<String> getCertifications() {
+        return Collections.unmodifiableList(certifications);
     }
 }

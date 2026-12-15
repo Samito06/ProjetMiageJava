@@ -38,6 +38,7 @@ public class AccueilView {
         if (utilisateur instanceof Medecin) {
             System.out.println("Profil : médecin");
             System.out.println("1. Gérer mes spécialités");
+            System.out.println("2. Fournir un diplôme ou une certification");
         } else if (utilisateur instanceof Pharmaceutique) {
             System.out.println("Profil : pharmaceutique");
         } else {

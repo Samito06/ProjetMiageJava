@@ -81,6 +81,7 @@ class Medecin {
   + renseignerAdresseCabinet(adresse : String) : void
   + definirPolitiqueAnnulation(p : PolitiqueAnnulation, delaiHeures : int) : void
   + fournirCertifications(documents : List<String>) : void
+  + getCertifications() : List<String>
   + renseignerCoordonneesBancaires(iban : String) : void
   + passerPremium(s : Specialite) : void
   + ajouterRendezVous(rdv : RendezVous) : void

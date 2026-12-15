@@ -112,12 +112,32 @@ public class MedecinController {
         return -1;
     }
 
+    // US.M.06 : fournir un diplôme ou une certification à faire vérifier par la modération.
+    public void fournirCertification(Medecin medecin) {
+        List<String> fournies = medecin.getCertifications();
+        vue.afficherMessage("Documents fournis : " + (fournies.isEmpty() ? "aucun" : String.join(", ", fournies)));
+        try {
+            String document = vue.demanderTexte("Diplôme ou certification, ex. Doctorat (vide pour annuler)").strip();
+            if (document.isEmpty()) {
+                return;
+            }
+            medecin.fournirCertifications(List.of(document));
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Document transmis à la modération pour vérification.");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
     private boolean sauvegarder(Medecin medecin) {
         try {
-            stockage.enregistrerSpecialites(medecin);
+            stockage.enregistrerMedecin(medecin);
             return true;
         } catch (IOException | IllegalStateException erreur) {
-            vue.afficherMessage("Impossible d'enregistrer vos spécialités : " + erreur.getMessage());
+            vue.afficherMessage("Impossible d'enregistrer vos modifications : " + erreur.getMessage());
             return false;
         }
     }
