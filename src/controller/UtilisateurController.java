@@ -1,6 +1,56 @@
 package controller;
 
-/** Structure de depart : fonctionnalites a implementer. */
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.NoSuchElementException;
+
+import model.utilisateur.Utilisateur;
+import model.utilisateur.Utilisateur.Role;
+import persistence.JsonStorage;
+import view.AccueilView;
+
 public class UtilisateurController {
+    private final AccueilView vue;
+    private final JsonStorage stockage;
+
+    public UtilisateurController(AccueilView vue, JsonStorage stockage) {
+        this.vue = vue;
+        this.stockage = stockage;
+    }
+
+    public void inscrire() {
+        try {
+            String nom = vue.demanderTexte("Nom");
+            String prenom = vue.demanderTexte("Prénom");
+            LocalDate naissance = LocalDate.parse(vue.demanderTexte("Date de naissance (AAAA-MM-JJ)").strip());
+            String email = vue.demanderTexte("Adresse e-mail");
+            String choix = vue.demanderTexte("Rôle (1. Patient, 2. Médecin)").strip();
+            Role role;
+            if (choix.equals("1")) {
+                role = Role.PATIENT;
+            } else if (choix.equals("2")) {
+                role = Role.MEDECIN;
+            } else {
+                throw new IllegalArgumentException("Choisis 1 pour patient ou 2 pour médecin.");
+            }
+            char[] motDePasse = vue.demanderMotDePasse();
+            try {
+                Utilisateur.inscrire(nom, prenom, naissance, email, role, motDePasse, stockage);
+            } finally {
+                Arrays.fill(motDePasse, '\0');
+            }
+            vue.afficherMessage("Compte créé.");
+        } catch (DateTimeParseException erreur) {
+            vue.afficherMessage("Date invalide. Utilise le format AAAA-MM-JJ.");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Inscription interrompue.");
+        } catch (IOException | IllegalStateException erreur) {
+            vue.afficherMessage("Impossible d’enregistrer le compte : " + erreur.getMessage());
+        }
+    }
 }
 

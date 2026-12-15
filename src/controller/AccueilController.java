@@ -5,9 +5,11 @@ import view.AccueilView;
 /** Navigation du menu ; les regles metier resteront dans le modele. */
 public class AccueilController {
     private final AccueilView vue;
+    private final UtilisateurController utilisateurs;
 
-    public AccueilController(AccueilView vue) {
+    public AccueilController(AccueilView vue, UtilisateurController utilisateurs) {
         this.vue = vue;
+        this.utilisateurs = utilisateurs;
     }
 
     public void demarrer() {
@@ -18,8 +20,7 @@ public class AccueilController {
 
             switch (choix) {
                 case "1":
-                    // TODO US.U.NI.1 : ouvrir le parcours de creation de compte.
-                    vue.afficherMessage("Creation de compte : fonctionnalite a implementer.");
+                    utilisateurs.inscrire();
                     break;
                 case "2":
                     // TODO US.U.NI.2 : ouvrir le parcours de connexion.

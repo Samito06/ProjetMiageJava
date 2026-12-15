@@ -1,6 +1,6 @@
 ﻿# DoctoPasLibre
 
-Projet Java organisé en MVC, avec un stockage JSON prévu. La base actuelle lance un menu console ; les fonctionnalités métier restent à implémenter.
+Projet Java organisé en MVC. Dans le menu console, l’option `1` crée un compte patient ou médecin. La connexion et les autres options restent à implémenter.
 
 ## Lancer l'application
 
@@ -14,6 +14,8 @@ Dans PowerShell, depuis le dossier `ProjetMiageJava` :
 
 Le script compile les sources dans `out/`, puis lance l'application. Relancez-le après vos modifications.
 
+Pour essayer l’inscription, utilisez une adresse fictive, une date au format `AAAA-MM-JJ` et un mot de passe d’au moins huit caractères. Les comptes sont sauvegardés dans `data/json/utilisateurs.json`, créé à la première inscription.
+
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
 ## Ajouter une user story
@@ -24,6 +26,6 @@ Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`
 4. Ajouter la sauvegarde dans `src/persistence/` si nécessaire.
 5. Brancher la fonctionnalité au menu et vérifier son fonctionnement.
 
-Ne mettez pas les règles métier dans `Main` ou dans les vues. Les options actuelles du menu sont des emplacements à compléter ; elles ne créent pas encore de données.
+Prenez l’inscription comme exemple. `UtilisateurController` recueille les saisies via la vue et appelle `Utilisateur.inscrire(...)`. Cette méthode vérifie les saisies, crée le compte et demande à `JsonStorage` de le sauvegarder.
 
 Voir [ARCHITECTURE.md](ARCHITECTURE.md) pour les dossiers, les héritages et les interfaces.
