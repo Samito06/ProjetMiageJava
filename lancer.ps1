@@ -4,7 +4,7 @@ Push-Location $PSScriptRoot
 
 try {
     $sourcesJava = @(Get-ChildItem -LiteralPath 'src' -Recurse -Filter '*.java' |
-        ForEach-Object { $_.FullName })
+        ForEach-Object { Resolve-Path -Relative -LiteralPath $_.FullName })
 
     if ($sourcesJava.Count -eq 0) {
         throw 'Aucun fichier Java trouve dans src.'
