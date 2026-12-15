@@ -1,7 +1,9 @@
 package controller;
 
+import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
 import view.AccueilView;
+import view.PharmacieView;
 
 /** Navigation du menu ; les regles metier resteront dans le modele. */
 public class AccueilController {
@@ -50,6 +52,10 @@ public class AccueilController {
     }
 
     private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
+        if (utilisateur instanceof Pharmaceutique) {
+            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur).demarrer();
+            return;
+        }
         String choix = vue.demanderChoixEspacePersonnel(utilisateur);
         while (!choix.equals("0")) {
             vue.afficherMessage("Choix invalide. Saisis 0 pour quitter.");
