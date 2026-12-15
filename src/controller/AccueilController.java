@@ -2,6 +2,7 @@ package controller;
 
 import java.nio.file.Path;
 
+import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
