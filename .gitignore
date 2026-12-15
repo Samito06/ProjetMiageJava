@@ -1,2 +1,5 @@
 # Classes Java generees par la compilation
 /out/
+/data/json/utilisateurs.json
+/data/json/utilisateurs.json.lock
+/data/json/comptes-*.tmp

@@ -1,10 +1,16 @@
 package view;
 
+import java.io.Console;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
+
+import model.utilisateur.Medecin;
+import model.utilisateur.Utilisateur;
 
 /** Vue console : affiche les messages et recueille les saisies. */
 public class AccueilView {
     private final Scanner clavier;
+    private final Console console = System.console();
 
     public AccueilView(Scanner clavier) {
         this.clavier = clavier;
@@ -18,10 +24,54 @@ public class AccueilView {
         System.out.println("3. Consulter les medecins");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("0. Quitter");
-        System.out.print("Votre choix : ");
+        return lireChoix();
+    }
 
-        // Fermer l'entree termine aussi proprement l'application.
-        return clavier.hasNextLine() ? clavier.nextLine().trim() : "0";
+    public String demanderChoixEspacePersonnel(Utilisateur utilisateur) {
+        System.out.println();
+        System.out.println("=== Espace personnel ===");
+        System.out.println("Bienvenue " + utilisateur.getPrenom() + " " + utilisateur.getNom() + " !");
+        System.out.println("Adresse e-mail : " + utilisateur.getEmail());
+        if (utilisateur instanceof Medecin) {
+            System.out.println("Profil : médecin");
+        } else {
+            System.out.println("Profil : patient");
+        }
+        System.out.println("0. Quitter");
+        return lireChoix();
+    }
+
+    private String lireChoix() {
+        try {
+            return demanderTexte("Votre choix").strip();
+        } catch (NoSuchElementException erreur) {
+            return "0";
+        }
+    }
+
+    public String demanderTexte(String libelle) {
+        String saisie;
+        if (console != null) {
+            saisie = console.readLine("%s : ", libelle);
+        } else {
+            System.out.print(libelle + " : ");
+            saisie = clavier.hasNextLine() ? clavier.nextLine() : null;
+        }
+        if (saisie == null) {
+            throw new NoSuchElementException();
+        }
+        return saisie;
+    }
+
+    public char[] demanderMotDePasse() {
+        if (console == null) {
+            return demanderTexte("Mot de passe (saisie visible)").toCharArray();
+        }
+        char[] saisie = console.readPassword("Mot de passe : ");
+        if (saisie == null) {
+            throw new NoSuchElementException();
+        }
+        return saisie;
     }
 
     public void afficherMessage(String message) {

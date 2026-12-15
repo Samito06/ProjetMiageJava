@@ -1,13 +1,20 @@
 package model.utilisateur;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import model.rendezvous.RendezVous;
 
 /** Patient santé (compte gratuit). */
 public class Patient extends Utilisateur {
+
+    // Constructeur ajouté par Yoann : il transmet les infos à Utilisateur
+    public Patient(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
+        super(id, nom, prenom, dateNaissance, email);
+    }
 
     // ===== US.P.S.6 : historique des rendez-vous =====
     // La liste de tous les rendez-vous du patient (vide au départ)
