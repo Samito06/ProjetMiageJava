@@ -6,7 +6,7 @@ import model.paiement.Paiement;
 public class Patient extends Utilisateur {
 
     // prix de l'abonnement santé+ (BigDecimal pour l'argent)
-    public static final BigDecimal PRIX_SANTE_PLUS = new BigDecimal("9.99");
+    public static final BigDecimal PRIX_SANTE_PLUS = new BigDecimal("4.99");
 
     // US.P.S.7 : le patient paie, puis devient un patient santé+
     public PatientSantePlus souscrireSantePlus(Paiement paiement) {
