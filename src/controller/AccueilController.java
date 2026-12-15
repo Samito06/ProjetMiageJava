@@ -1,8 +1,11 @@
 package controller;
 
+import java.nio.file.Path;
+
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
+import persistence.StockStorage;
 import view.AccueilView;
 import view.PatientView;
 import view.PharmacieView;
@@ -62,7 +65,8 @@ public class AccueilController {
         }
         // Une pharmacie a son propre espace (US.PH1 a US.PH4)
         if (utilisateur instanceof Pharmaceutique) {
-            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur).demarrer();
+            StockStorage stocks = new StockStorage(Path.of("data/pharmacies"));
+            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks).demarrer();
             return;
         }
         String choix = vue.demanderChoixEspacePersonnel(utilisateur);
