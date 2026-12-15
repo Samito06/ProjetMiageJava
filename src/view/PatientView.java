@@ -26,12 +26,17 @@ public class PatientView {
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
             System.out.println("2. Consulter mon historique de rendez-vous");
         }
+        System.out.println("4. Configuration du compte");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
     }
 
     public String demanderTexte(String libelle) {
         return vue.demanderTexte(libelle);
+    }
+
+    public void afficherConfigurationCompte(Patient patient) {
+        vue.afficherConfigurationCompte(patient);
     }
 
     public void afficherInfosAdministratives(PatientSantePlus patient) {

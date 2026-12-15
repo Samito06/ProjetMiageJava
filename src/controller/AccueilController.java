@@ -28,8 +28,7 @@ public class AccueilController {
                 case "2":
                     Utilisateur utilisateurConnecte = utilisateurs.seConnecter();
                     if (utilisateurConnecte != null) {
-                        ouvrirEspacePersonnel(utilisateurConnecte);
-                        continuer = false;
+                        continuer = ouvrirEspacePersonnel(utilisateurConnecte);
                     }
                     break;
                 case "3":
@@ -41,7 +40,6 @@ public class AccueilController {
                     vue.afficherMessage("Prise de rendez-vous : fonctionnalite a implementer.");
                     break;
                 case "0":
-                    vue.afficherMessage("Au revoir !");
                     continuer = false;
                     break;
                 default:
@@ -49,20 +47,29 @@ public class AccueilController {
                     break;
             }
         }
+        vue.afficherMessage("Au revoir !");
     }
 
-    private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
+    // true revient au menu public. false quitte l'application.
+    private boolean ouvrirEspacePersonnel(Utilisateur utilisateur) {
         // Un patient a son propre espace (US patient santé et santé+)
         if (utilisateur instanceof Patient) {
             PatientController espacePatient = new PatientController(new PatientView(vue));
             espacePatient.ouvrirEspace((Patient) utilisateur);
-            return;
+            return true;
         }
-        String choix = vue.demanderChoixEspacePersonnel(utilisateur);
-        while (!choix.equals("0")) {
-            vue.afficherMessage("Choix invalide. Saisis 0 pour quitter.");
-            choix = vue.demanderChoixEspacePersonnel(utilisateur);
+        while (true) {
+            String choix = vue.demanderChoixEspacePersonnel(utilisateur);
+            if (choix.equals("1")) {
+                vue.afficherConfigurationCompte(utilisateur);
+            } else if (choix.equals("2")) {
+                vue.afficherMessage("Tu es déconnecté.");
+                return true;
+            } else if (choix.equals("0")) {
+                return false;
+            } else {
+                vue.afficherMessage("Choix invalide. Saisis 0, 1 ou 2.");
+            }
         }
-        vue.afficherMessage("Au revoir !");
     }
 }
