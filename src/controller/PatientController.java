@@ -31,7 +31,10 @@ public class PatientController {
             try {
                 String choix = vue.demanderChoix(patient);
                 if (choix.equals("0")) {
+                    vue.afficherMessage("Tu es déconnecté.");
                     continuer = false;
+                } else if (choix.equals("4")) {
+                    vue.afficherConfigurationCompte(patient);
                 } else if (patient instanceof PatientSantePlus) {
                     patient = traiterChoixSantePlus((PatientSantePlus) patient, choix);
                 } else {
@@ -44,7 +47,6 @@ public class PatientController {
                 continuer = false; // fin de la saisie clavier
             }
         }
-        vue.afficherMessage("Au revoir !");
     }
 
     // Menu du patient santé (gratuit)
