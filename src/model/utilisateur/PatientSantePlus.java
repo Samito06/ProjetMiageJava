@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import model.rendezvous.RendezVous;
@@ -135,6 +137,28 @@ public class PatientSantePlus extends Patient {
         return Collections.unmodifiableList(disponibilites);
     }
 
+    // ===== US.P.S+.2 : configurer mon compte (consentements) =====
+    // Les consentements que le patient a DONNÉS. Au départ, aucun :
+    // le RGPD impose que le patient dise "oui" lui-même (rien n'est coché par défaut).
+    private final Set<Consentement> consentements = new HashSet<>();
+
+    // Vrai si le patient a donné ce consentement
+    public boolean aConsenti(Consentement consentement) {
+        return consentements.contains(consentement);
+    }
+
+    // Le patient change d'avis : "oui" devient "non", et "non" devient "oui"
+    public void changerConsentement(Consentement consentement) {
+        if (consentement == null) {
+            throw new IllegalArgumentException("Consentement inconnu.");
+        }
+        if (consentements.contains(consentement)) {
+            consentements.remove(consentement);
+        } else {
+            consentements.add(consentement);
+        }
+    }
+
     // ===== US.P.S+.1 : arrêter l'abonnement santé+ =====
     // Le patient revient à un compte santé gratuit.
     // En Java, un objet ne peut pas changer de classe :
@@ -144,7 +168,7 @@ public class PatientSantePlus extends Patient {
         // le patient garde la même identité (id, nom, prénom, date de naissance, email)
         Patient patient = new Patient(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
         // ... et garde aussi son historique de rendez-vous
-        // (les infos bancaires et les disponibilités, elles, ne sont pas recopiées :
+        // (les infos bancaires, les disponibilités et les consentements, eux, ne sont pas recopiés :
         //  ce sont des services santé+, et on ne garde pas de données inutiles)
         for (RendezVous rdv : consulterHistorique()) {
             patient.ajouterRendezVous(rdv);

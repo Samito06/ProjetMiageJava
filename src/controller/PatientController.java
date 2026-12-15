@@ -7,6 +7,7 @@ import java.util.NoSuchElementException;
 
 import model.paiement.Paiement;
 import model.paiement.PaiementSimule;
+import model.utilisateur.Consentement;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
 import view.PatientView;
@@ -67,11 +68,7 @@ public class PatientController {
     private Patient traiterChoixSantePlus(PatientSantePlus patient, String choix) {
         switch (choix) {
             case "1": // US.P.S+.8 : informations administratives
-                String iban = vue.demanderTexte("IBAN");
-                String mutuelle = vue.demanderTexte("Mutuelle");
-                String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
-                patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
-                vue.afficherInfosAdministratives(patient);
+                renseignerInfosAdministratives(patient);
                 return patient;
             case "2": // US.P.S.6 : historique
                 vue.afficherHistorique(patient);
@@ -85,10 +82,56 @@ public class PatientController {
             case "4": // US.P.S+.5 : définir mes disponibilités
                 gererDisponibilites(patient);
                 return patient;
+            case "5": // US.P.S+.2 : configurer mon compte et mes consentements
+                configurerCompte(patient);
+                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
         }
+    }
+
+    // US.P.S+.8 : utilisé par le menu santé+ (choix 1) et par la configuration du compte (US.P.S+.2)
+    private void renseignerInfosAdministratives(PatientSantePlus patient) {
+        String iban = vue.demanderTexte("IBAN");
+        String mutuelle = vue.demanderTexte("Mutuelle");
+        String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
+        patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
+        vue.afficherInfosAdministratives(patient);
+    }
+
+    // ===== US.P.S+.2 : configurer mon compte et mes consentements =====
+    // Sous-menu : on affiche le compte, puis le patient change un consentement ou ses infos, jusqu'au retour (0)
+    private void configurerCompte(PatientSantePlus patient) {
+        boolean continuer = true;
+        while (continuer) {
+            vue.afficherCompte(patient);
+            String choix = vue.demanderChoixCompte();
+            try {
+                if (choix.equals("0")) {
+                    continuer = false;
+                } else if (choix.equalsIgnoreCase("i")) {
+                    renseignerInfosAdministratives(patient);
+                } else {
+                    Consentement consentement = lireConsentement(choix);
+                    patient.changerConsentement(consentement);
+                    String reponse = patient.aConsenti(consentement) ? "donné" : "retiré";
+                    vue.afficherMessage("Consentement " + reponse + " : " + consentement.getDescription());
+                }
+            } catch (IllegalArgumentException erreur) {
+                vue.afficherMessage("Erreur : " + erreur.getMessage());
+            }
+        }
+    }
+
+    // "1" -> le premier consentement de l'enum, "2" -> le deuxième, etc.
+    private Consentement lireConsentement(String saisie) {
+        int numero = lireNombre(saisie);
+        Consentement[] tous = Consentement.values();
+        if (numero < 1 || numero > tous.length) {
+            throw new IllegalArgumentException("Numéro de consentement inexistant.");
+        }
+        return tous[numero - 1]; // le tableau commence à l'indice 0
     }
 
     // ===== US.P.S+.5 : définir mes disponibilités =====
