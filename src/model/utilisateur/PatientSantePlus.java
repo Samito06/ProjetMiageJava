@@ -1,6 +1,11 @@
 package model.utilisateur;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import model.rendezvous.RendezVous;
@@ -95,6 +100,41 @@ public class PatientSantePlus extends Patient {
         return numeroSecu.substring(0, 1) + " ** ** ** *** " + numeroSecu.substring(13);
     }
 
+    // ===== US.P.S+.5 : définir mes disponibilités =====
+    // La liste des moments où le patient est libre (servira à la réservation semi-automatique)
+    private final List<Disponibilite> disponibilites = new ArrayList<>();
+
+    // Ajoute une disponibilité, sauf si elle chevauche une disponibilité déjà enregistrée
+    public void ajouterDisponibilite(DayOfWeek jour, LocalTime debut, LocalTime fin) {
+        Disponibilite nouvelle = new Disponibilite(jour, debut, fin); // le constructeur vérifie les heures
+        for (Disponibilite existante : disponibilites) {
+            if (existante.chevauche(nouvelle)) {
+                throw new IllegalArgumentException("Cette disponibilité chevauche une autre : " + existante);
+            }
+        }
+        disponibilites.add(nouvelle);
+        // On trie par jour puis par heure de début, pour un affichage dans l'ordre de la semaine
+        disponibilites.sort((a, b) -> {
+            if (a.getJour() != b.getJour()) {
+                return a.getJour().compareTo(b.getJour());
+            }
+            return a.getDebut().compareTo(b.getDebut());
+        });
+    }
+
+    // Supprime la disponibilité numéro "numero" (1 = la première de la liste affichée)
+    public void supprimerDisponibilite(int numero) {
+        if (numero < 1 || numero > disponibilites.size()) {
+            throw new IllegalArgumentException("Numéro de disponibilité inexistant.");
+        }
+        disponibilites.remove(numero - 1); // la liste commence à l'indice 0
+    }
+
+    // En lecture seule : on ne peut pas modifier la liste depuis l'extérieur
+    public List<Disponibilite> consulterDisponibilites() {
+        return Collections.unmodifiableList(disponibilites);
+    }
+
     // ===== US.P.S+.1 : arrêter l'abonnement santé+ =====
     // Le patient revient à un compte santé gratuit.
     // En Java, un objet ne peut pas changer de classe :
@@ -104,7 +144,8 @@ public class PatientSantePlus extends Patient {
         // le patient garde la même identité (id, nom, prénom, date de naissance, email)
         Patient patient = new Patient(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
         // ... et garde aussi son historique de rendez-vous
-        // (les infos bancaires, elles, ne sont pas recopiées : on ne garde pas de données inutiles)
+        // (les infos bancaires et les disponibilités, elles, ne sont pas recopiées :
+        //  ce sont des services santé+, et on ne garde pas de données inutiles)
         for (RendezVous rdv : consulterHistorique()) {
             patient.ajouterRendezVous(rdv);
         }

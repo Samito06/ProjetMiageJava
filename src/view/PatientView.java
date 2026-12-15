@@ -1,5 +1,8 @@
 package view;
 
+import java.util.List;
+
+import model.utilisateur.Disponibilite;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
 
@@ -21,6 +24,7 @@ public class PatientView {
             System.out.println("1. Renseigner mes informations administratives");
             System.out.println("2. Consulter mon historique de rendez-vous");
             System.out.println("3. Arrêter mon abonnement santé+");
+            System.out.println("4. Définir mes disponibilités");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
@@ -46,6 +50,26 @@ public class PatientView {
         } else {
             System.out.println("Vous avez " + patient.nombreRendezVous() + " rendez-vous dans votre historique.");
         }
+    }
+
+    // US.P.S+.5 : affiche les disponibilités numérotées (le numéro sert pour la suppression)
+    public void afficherDisponibilites(List<Disponibilite> disponibilites) {
+        System.out.println();
+        System.out.println("--- Mes disponibilités ---");
+        if (disponibilites.isEmpty()) {
+            System.out.println("Aucune disponibilité enregistrée.");
+        } else {
+            for (int i = 0; i < disponibilites.size(); i++) {
+                System.out.println((i + 1) + ". " + disponibilites.get(i));
+            }
+        }
+    }
+
+    public String demanderChoixDisponibilites() {
+        System.out.println("a. Ajouter une disponibilité");
+        System.out.println("s. Supprimer une disponibilité");
+        System.out.println("0. Retour");
+        return vue.demanderTexte("Votre choix").strip();
     }
 
     public boolean confirmer(String question) {

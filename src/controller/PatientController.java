@@ -1,5 +1,8 @@
 package controller;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.NoSuchElementException;
 
 import model.paiement.Paiement;
@@ -79,9 +82,78 @@ public class PatientController {
                 }
                 vue.afficherMessage("Vous restez santé+.");
                 return patient;
+            case "4": // US.P.S+.5 : définir mes disponibilités
+                gererDisponibilites(patient);
+                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
+        }
+    }
+
+    // ===== US.P.S+.5 : définir mes disponibilités =====
+    // Petit sous-menu : on affiche la liste, puis on ajoute ou supprime, jusqu'au retour (0)
+    private void gererDisponibilites(PatientSantePlus patient) {
+        boolean continuer = true;
+        while (continuer) {
+            vue.afficherDisponibilites(patient.consulterDisponibilites());
+            String choix = vue.demanderChoixDisponibilites();
+            try {
+                if (choix.equalsIgnoreCase("a")) {
+                    DayOfWeek jour = lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)"));
+                    LocalTime debut = lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"));
+                    LocalTime fin = lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"));
+                    patient.ajouterDisponibilite(jour, debut, fin);
+                    vue.afficherMessage("Disponibilité ajoutée.");
+                } else if (choix.equalsIgnoreCase("s")) {
+                    int numero = lireNombre(vue.demanderTexte("Numéro de la disponibilité à supprimer"));
+                    patient.supprimerDisponibilite(numero);
+                    vue.afficherMessage("Disponibilité supprimée.");
+                } else if (choix.equals("0")) {
+                    continuer = false;
+                } else {
+                    vue.afficherMessage("Choix invalide.");
+                }
+            } catch (IllegalArgumentException erreur) {
+                // une erreur de saisie ne fait pas quitter le sous-menu
+                vue.afficherMessage("Erreur : " + erreur.getMessage());
+            }
+        }
+    }
+
+    // "1" -> lundi, ..., "7" -> dimanche
+    private DayOfWeek lireJour(String saisie) {
+        int numero = lireNombre(saisie);
+        if (numero < 1 || numero > 7) {
+            throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");
+        }
+        return DayOfWeek.of(numero);
+    }
+
+    // Accepte "09:00", "9:00", "9h00", "9h" ou "9"
+    private LocalTime lireHeure(String saisie) {
+        String texte = saisie.strip().toLowerCase().replace("h", ":");
+        if (!texte.contains(":")) {
+            texte = texte + ":"; // "9" devient "9:"
+        }
+        if (texte.endsWith(":")) {
+            texte = texte + "00"; // "9:" devient "9:00"
+        }
+        if (texte.indexOf(':') == 1) {
+            texte = "0" + texte; // "9:00" devient "09:00"
+        }
+        try {
+            return LocalTime.parse(texte);
+        } catch (DateTimeParseException erreur) {
+            throw new IllegalArgumentException("Heure invalide : écrivez par exemple 09:00.");
+        }
+    }
+
+    private int lireNombre(String saisie) {
+        try {
+            return Integer.parseInt(saisie.strip());
+        } catch (NumberFormatException erreur) {
+            throw new IllegalArgumentException("Merci d'entrer un nombre.");
         }
     }
 }
