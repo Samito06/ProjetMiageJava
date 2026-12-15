@@ -26,7 +26,12 @@ public class Patient extends Utilisateur {
         paiement.payer(PRIX_SANTE_PLUS);   // si le paiement échoue, ça s'arrête ici
         System.out.println("Vous êtes maintenant santé+");
         // le nouveau patient santé+ garde la même identité (id, nom, prénom, date de naissance, email)
-        return new PatientSantePlus(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+        PatientSantePlus patientSantePlus = new PatientSantePlus(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+        // ... et garde aussi son historique de rendez-vous
+        for (RendezVous rdv : rendezVous) {
+            patientSantePlus.ajouterRendezVous(rdv);
+        }
+        return patientSantePlus;
     }
 
     // ===== US.P.S.6 : historique des rendez-vous =====

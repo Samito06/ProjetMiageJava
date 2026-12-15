@@ -3,6 +3,8 @@ package model.utilisateur;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import model.rendezvous.RendezVous;
+
 /** Patient abonné santé+ : il a accès aux services avancés. */
 public class PatientSantePlus extends Patient {
 
@@ -31,7 +33,7 @@ public class PatientSantePlus extends Patient {
         }
 
         // 2. Tout est bon : on enregistre (sans les espaces)
-        this.coordonneesBancaires = coordonneesBancaires.replace(" ", "");
+        this.coordonneesBancaires = coordonneesBancaires.replace(" ", "").toUpperCase();
         this.mutuelle = mutuelle.trim();
         this.numeroSecu = numeroSecu.replace(" ", "");
         System.out.println("Informations administratives enregistrées.");
@@ -49,7 +51,7 @@ public class PatientSantePlus extends Patient {
         if (iban == null) {
             return false;
         }
-        String sansEspaces = iban.replace(" ", "");
+        String sansEspaces = iban.replace(" ", "").toUpperCase(); // "fr76..." est accepté aussi
         return sansEspaces.startsWith("FR") && sansEspaces.length() == 27;
     }
 
@@ -100,6 +102,12 @@ public class PatientSantePlus extends Patient {
     public Patient resilierSantePlus() {
         System.out.println("Abonnement santé+ résilié. Vous repassez en compte santé (gratuit).");
         // le patient garde la même identité (id, nom, prénom, date de naissance, email)
-        return new Patient(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+        Patient patient = new Patient(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+        // ... et garde aussi son historique de rendez-vous
+        // (les infos bancaires, elles, ne sont pas recopiées : on ne garde pas de données inutiles)
+        for (RendezVous rdv : consulterHistorique()) {
+            patient.ajouterRendezVous(rdv);
+        }
+        return patient;
     }
 }
