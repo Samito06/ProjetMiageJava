@@ -5,6 +5,7 @@ import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 import model.utilisateur.Medecin;
+import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
 
 /** Vue console : affiche les messages et recueille les saisies. */
@@ -46,6 +47,8 @@ public class AccueilView {
         System.out.println("Adresse e-mail : " + utilisateur.getEmail());
         if (utilisateur instanceof Medecin) {
             System.out.println("Profil : médecin");
+        } else if (utilisateur instanceof Pharmaceutique) {
+            System.out.println("Profil : pharmaceutique");
         } else {
             System.out.println("Profil : patient");
         }

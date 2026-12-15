@@ -11,7 +11,8 @@ import persistence.JsonStorage.CompteEnregistre;
 public abstract class Utilisateur {
     public enum Role {
         PATIENT,
-        MEDECIN
+        MEDECIN,
+        PHARMACEUTIQUE
     }
 
     private final UUID id;
@@ -55,8 +56,10 @@ public abstract class Utilisateur {
             compte = new Patient(id, nom, prenom, naissance, email);
         } else if (role == Role.MEDECIN) {
             compte = new Medecin(id, nom, prenom, naissance, email);
+        } else if (role == Role.PHARMACEUTIQUE) {
+            compte = new Pharmaceutique(id, nom, prenom, naissance, email);
         } else {
-            throw new IllegalArgumentException("Choisis un rôle patient ou médecin.");
+            throw new IllegalArgumentException("Choisis un rôle valide.");
         }
 
         String empreinte = EmpreinteMotDePasse.calculer(motDePasse);
