@@ -4,6 +4,9 @@ import java.io.Console;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
+import model.utilisateur.Medecin;
+import model.utilisateur.Utilisateur;
+
 /** Vue console : affiche les messages et recueille les saisies. */
 public class AccueilView {
     private final Scanner clavier;
@@ -21,6 +24,24 @@ public class AccueilView {
         System.out.println("3. Consulter les medecins");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("0. Quitter");
+        return lireChoix();
+    }
+
+    public String demanderChoixEspacePersonnel(Utilisateur utilisateur) {
+        System.out.println();
+        System.out.println("=== Espace personnel ===");
+        System.out.println("Bienvenue " + utilisateur.getPrenom() + " " + utilisateur.getNom() + " !");
+        System.out.println("Adresse e-mail : " + utilisateur.getEmail());
+        if (utilisateur instanceof Medecin) {
+            System.out.println("Profil : médecin");
+        } else {
+            System.out.println("Profil : patient");
+        }
+        System.out.println("0. Quitter");
+        return lireChoix();
+    }
+
+    private String lireChoix() {
         try {
             return demanderTexte("Votre choix").strip();
         } catch (NoSuchElementException erreur) {

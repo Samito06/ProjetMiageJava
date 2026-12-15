@@ -20,6 +20,25 @@ public class UtilisateurController {
         this.stockage = stockage;
     }
 
+    public Utilisateur seConnecter() {
+        try {
+            String email = vue.demanderTexte("Adresse e-mail");
+            char[] motDePasse = vue.demanderMotDePasse();
+            try {
+                return Utilisateur.seConnecter(email, motDePasse, stockage);
+            } finally {
+                Arrays.fill(motDePasse, '\0');
+            }
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Connexion interrompue.");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (IOException | IllegalStateException erreur) {
+            vue.afficherMessage("Connexion indisponible : " + erreur.getMessage());
+        }
+        return null;
+    }
+
     public void inscrire() {
         try {
             String nom = vue.demanderTexte("Nom");

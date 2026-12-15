@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import persistence.JsonStorage;
+import persistence.JsonStorage.CompteEnregistre;
 
 public abstract class Utilisateur {
     public enum Role {
@@ -60,6 +61,15 @@ public abstract class Utilisateur {
 
         String empreinte = EmpreinteMotDePasse.calculer(motDePasse);
         stockage.ajouterCompte(compte, role.name(), empreinte);
+    }
+
+    public static Utilisateur seConnecter(String email, char[] motDePasse, JsonStorage stockage)
+            throws IOException {
+        CompteEnregistre compte = stockage.chercherCompte(email.strip());
+        if (compte == null || !EmpreinteMotDePasse.verifier(motDePasse, compte.empreinte())) {
+            throw new IllegalArgumentException("Adresse e-mail ou mot de passe incorrect.");
+        }
+        return compte.utilisateur();
     }
 
     public UUID getId() {

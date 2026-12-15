@@ -9,22 +9,30 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import model.utilisateur.Medecin;
+import model.utilisateur.Patient;
 import model.utilisateur.Utilisateur;
 
 /** Lit et écrit le tableau JSON des comptes dans le format de l'application. */
 public class JsonStorage {
+    public record CompteEnregistre(Utilisateur utilisateur, String empreinte) {
+    }
+
     private static final String CHAINE = "\"(?:[^\"\\\\\\x00-\\x1f]++|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*+\"";
     private static final Pattern COMPTE = Pattern.compile("\\s*\\{\\s*"
-            + champ("id", CHAINE) + ",\\s*"
-            + champ("type", CHAINE) + ",\\s*"
-            + champ("nom", CHAINE) + ",\\s*"
-            + champ("prenom", CHAINE) + ",\\s*"
-            + champ("dateNaissance", CHAINE) + ",\\s*"
-            + champ("email", "(" + CHAINE + ")") + ",\\s*"
-            + champ("empreinteMotDePasse", CHAINE) + "\\}\\s*");
+            + champ("id") + ",\\s*"
+            + champ("type") + ",\\s*"
+            + champ("nom") + ",\\s*"
+            + champ("prenom") + ",\\s*"
+            + champ("dateNaissance") + ",\\s*"
+            + champ("email") + ",\\s*"
+            + champ("empreinteMotDePasse") + "\\}\\s*");
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
 
     private final Path fichier;
@@ -45,7 +53,9 @@ public class JsonStorage {
             }
 
             String contenu = lireComptes();
-            verifierEmailDisponible(contenu, compte.getEmail());
+            if (chercherCompte(contenu, compte.getEmail()) != null) {
+                throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+            }
             String enregistrement = "  {\"id\": " + chaine(compte.getId().toString())
                     + ", \"type\": " + chaine(type)
                     + ", \"nom\": " + chaine(compte.getNom())
@@ -81,20 +91,29 @@ public class JsonStorage {
         return json.substring(1, json.length() - 1).strip();
     }
 
-    private void verifierEmailDisponible(String contenu, String email) throws IOException {
+    public CompteEnregistre chercherCompte(String email) throws IOException {
+        return chercherCompte(lireComptes(), email);
+    }
+
+    private CompteEnregistre chercherCompte(String contenu, String email) throws IOException {
         if (contenu.isEmpty()) {
-            return;
+            return null;
         }
 
         Matcher lecteur = COMPTE.matcher(contenu);
         int position = 0;
-        boolean doublon = false;
+        CompteEnregistre compteTrouve = null;
         while (true) {
             lecteur.region(position, contenu.length());
             if (!lecteur.lookingAt()) {
                 throw new IOException("Un compte dans le fichier JSON a un format invalide.");
             }
-            doublon |= email.equalsIgnoreCase(lireChaine(lecteur.group(1)));
+            if (email.equalsIgnoreCase(lireChaine(lecteur.group("email")))) {
+                if (compteTrouve != null) {
+                    throw new IOException("Plusieurs comptes ont la même adresse e-mail.");
+                }
+                compteTrouve = lireCompte(lecteur);
+            }
             position = lecteur.end();
 
             if (position == contenu.length()) {
@@ -105,13 +124,35 @@ public class JsonStorage {
             }
             position++;
         }
-        if (doublon) {
-            throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+        return compteTrouve;
+    }
+
+    private CompteEnregistre lireCompte(Matcher lecteur) throws IOException {
+        try {
+            UUID id = UUID.fromString(lireChaine(lecteur.group("id")));
+            String type = lireChaine(lecteur.group("type"));
+            String nom = lireChaine(lecteur.group("nom"));
+            String prenom = lireChaine(lecteur.group("prenom"));
+            LocalDate naissance = LocalDate.parse(lireChaine(lecteur.group("dateNaissance")));
+            String email = lireChaine(lecteur.group("email"));
+
+            Utilisateur utilisateur;
+            if (type.equals("PATIENT")) {
+                utilisateur = new Patient(id, nom, prenom, naissance, email);
+            } else if (type.equals("MEDECIN")) {
+                utilisateur = new Medecin(id, nom, prenom, naissance, email);
+            } else {
+                throw new IOException("Rôle inconnu dans le fichier des comptes.");
+            }
+            String empreinte = lireChaine(lecteur.group("empreinteMotDePasse"));
+            return new CompteEnregistre(utilisateur, empreinte);
+        } catch (IllegalArgumentException | DateTimeParseException erreur) {
+            throw new IOException("Identifiant ou date invalide dans le fichier des comptes.", erreur);
         }
     }
 
-    private static String champ(String nom, String valeur) {
-        return "\"" + nom + "\"\\s*:\\s*" + valeur + "\\s*";
+    private static String champ(String nom) {
+        return "\"" + nom + "\"\\s*:\\s*(?<" + nom + ">" + CHAINE + ")\\s*";
     }
 
     private static String chaine(String valeur) {

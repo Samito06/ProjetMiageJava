@@ -1,6 +1,6 @@
 ﻿# DoctoPasLibre
 
-Projet Java organisé en MVC. Dans le menu console, l’option `1` crée un compte patient ou médecin. La connexion et les autres options restent à implémenter.
+Projet Java organisé en MVC. Dans le menu console, l’option `1` crée un compte patient ou médecin et l’option `2` permet de se connecter.
 
 ## Lancer l'application
 
@@ -15,6 +15,8 @@ Dans PowerShell, depuis le dossier `ProjetMiageJava` :
 Le script compile les sources dans `out/`, puis lance l'application. Relancez-le après vos modifications.
 
 Pour essayer l’inscription, utilisez une adresse fictive, une date au format `AAAA-MM-JJ` et un mot de passe d’au moins huit caractères. Les comptes sont sauvegardés dans `data/json/utilisateurs.json`, créé à la première inscription.
+
+Pour vous connecter, saisissez l’adresse e-mail et le mot de passe d’un compte créé. L’espace personnel affiche le nom, l’e-mail et le rôle du compte connecté.
 
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 

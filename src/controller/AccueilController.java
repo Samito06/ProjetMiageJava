@@ -1,5 +1,6 @@
 package controller;
 
+import model.utilisateur.Utilisateur;
 import view.AccueilView;
 
 /** Navigation du menu ; les regles metier resteront dans le modele. */
@@ -23,8 +24,11 @@ public class AccueilController {
                     utilisateurs.inscrire();
                     break;
                 case "2":
-                    // TODO US.U.NI.2 : ouvrir le parcours de connexion.
-                    vue.afficherMessage("Connexion : fonctionnalite a implementer.");
+                    Utilisateur utilisateurConnecte = utilisateurs.seConnecter();
+                    if (utilisateurConnecte != null) {
+                        ouvrirEspacePersonnel(utilisateurConnecte);
+                        continuer = false;
+                    }
                     break;
                 case "3":
                     // TODO US.U.NI.4 : lancer la recherche de medecins.
@@ -43,5 +47,14 @@ public class AccueilController {
                     break;
             }
         }
+    }
+
+    private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
+        String choix = vue.demanderChoixEspacePersonnel(utilisateur);
+        while (!choix.equals("0")) {
+            vue.afficherMessage("Choix invalide. Saisis 0 pour quitter.");
+            choix = vue.demanderChoixEspacePersonnel(utilisateur);
+        }
+        vue.afficherMessage("Au revoir !");
     }
 }
