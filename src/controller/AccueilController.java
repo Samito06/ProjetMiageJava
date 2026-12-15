@@ -1,5 +1,6 @@
 package controller;
 
+import model.utilisateur.Medecin;
 import model.utilisateur.Utilisateur;
 import view.AccueilView;
 
@@ -7,10 +8,12 @@ import view.AccueilView;
 public class AccueilController {
     private final AccueilView vue;
     private final UtilisateurController utilisateurs;
+    private final MedecinController medecins;
 
-    public AccueilController(AccueilView vue, UtilisateurController utilisateurs) {
+    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins) {
         this.vue = vue;
         this.utilisateurs = utilisateurs;
+        this.medecins = medecins;
     }
 
     public void demarrer() {
@@ -52,7 +55,11 @@ public class AccueilController {
     private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
         String choix = vue.demanderChoixEspacePersonnel(utilisateur);
         while (!choix.equals("0")) {
-            vue.afficherMessage("Choix invalide. Saisis 0 pour quitter.");
+            if (utilisateur instanceof Medecin medecin && choix.equals("1")) {
+                medecins.gererSpecialites(medecin);
+            } else {
+                vue.afficherMessage("Choix invalide.");
+            }
             choix = vue.demanderChoixEspacePersonnel(utilisateur);
         }
         vue.afficherMessage("Au revoir !");

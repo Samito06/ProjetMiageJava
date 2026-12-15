@@ -11,10 +11,13 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Utilisateur;
@@ -25,6 +28,7 @@ public class JsonStorage {
     }
 
     private static final String CHAINE = "\"(?:[^\"\\\\\\x00-\\x1f]++|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*+\"";
+    private static final String LISTE = "\\[\\s*(?:" + CHAINE + "\\s*(?:,\\s*" + CHAINE + "\\s*)*)?\\]";
     private static final Pattern COMPTE = Pattern.compile("\\s*\\{\\s*"
             + champ("id") + ",\\s*"
             + champ("type") + ",\\s*"
@@ -32,8 +36,17 @@ public class JsonStorage {
             + champ("prenom") + ",\\s*"
             + champ("dateNaissance") + ",\\s*"
             + champ("email") + ",\\s*"
-            + champ("empreinteMotDePasse") + "\\}\\s*");
+            + champ("empreinteMotDePasse")
+            // Champ facultatif : les comptes enregistrés avant US.M.01 ne l'ont pas.
+            + "(?:,\\s*\"specialites\"\\s*:\\s*(?<specialites>" + LISTE + ")\\s*)?"
+            + "\\}\\s*");
+    private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
+
+    /** Transforme la liste des comptes (un objet JSON par élément) avant sa réécriture. */
+    private interface Modification {
+        void appliquer(List<String> comptes) throws IOException;
+    }
 
     private final Path fichier;
 
@@ -42,6 +55,40 @@ public class JsonStorage {
     }
 
     public void ajouterCompte(Utilisateur compte, String type, String empreinte) throws IOException {
+        List<String> specialites = compte instanceof Medecin ? List.of() : null;
+        modifier(comptes -> {
+            if (chercherCompte(comptes, compte.getEmail()) != null) {
+                throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+            }
+            comptes.add(enregistrement(compte.getId().toString(), type, compte.getNom(), compte.getPrenom(),
+                    compte.getDateNaissance().toString(), compte.getEmail(), empreinte, specialites));
+        });
+    }
+
+    // US.M.01 : remplace les spécialités enregistrées du médecin par celles qu'il a actuellement.
+    public void enregistrerSpecialites(Medecin medecin) throws IOException {
+        String id = medecin.getId().toString();
+        List<String> libelles = new ArrayList<>();
+        for (Specialite specialite : medecin.getSpecialites()) {
+            libelles.add(specialite.getLibelle());
+        }
+
+        modifier(comptes -> {
+            for (int i = 0; i < comptes.size(); i++) {
+                Matcher champs = lireChamps(comptes.get(i));
+                if (lireChaine(champs.group("id")).equals(id)) {
+                    comptes.set(i, enregistrement(id, lireChaine(champs.group("type")),
+                            lireChaine(champs.group("nom")), lireChaine(champs.group("prenom")),
+                            lireChaine(champs.group("dateNaissance")), lireChaine(champs.group("email")),
+                            lireChaine(champs.group("empreinteMotDePasse")), libelles));
+                    return;
+                }
+            }
+            throw new IOException("Le compte du médecin est introuvable dans le fichier des comptes.");
+        });
+    }
+
+    private void modifier(Modification modification) throws IOException {
         Path dossier = fichier.getParent();
         Files.createDirectories(dossier);
         Path verrou = dossier.resolve(fichier.getFileName() + ".lock");
@@ -52,22 +99,12 @@ public class JsonStorage {
                 throw new IOException("Le fichier des comptes est déjà en cours de modification.");
             }
 
-            String contenu = lireComptes();
-            if (chercherCompte(contenu, compte.getEmail()) != null) {
-                throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
-            }
-            String enregistrement = "  {\"id\": " + chaine(compte.getId().toString())
-                    + ", \"type\": " + chaine(type)
-                    + ", \"nom\": " + chaine(compte.getNom())
-                    + ", \"prenom\": " + chaine(compte.getPrenom())
-                    + ", \"dateNaissance\": " + chaine(compte.getDateNaissance().toString())
-                    + ", \"email\": " + chaine(compte.getEmail())
-                    + ", \"empreinteMotDePasse\": " + chaine(empreinte) + "}";
-            String prefixe = contenu.isEmpty() ? "" : "  " + contenu + ",\n";
+            List<String> comptes = decouper(lireComptes());
+            modification.appliquer(comptes);
 
             Path temporaire = Files.createTempFile(dossier, "comptes-", ".tmp");
             try {
-                Files.writeString(temporaire, "[\n" + prefixe + enregistrement + "\n]\n");
+                Files.writeString(temporaire, "[\n  " + String.join(",\n  ", comptes) + "\n]\n");
                 Files.move(temporaire, fichier, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(temporaire);
@@ -91,29 +128,21 @@ public class JsonStorage {
         return json.substring(1, json.length() - 1).strip();
     }
 
-    public CompteEnregistre chercherCompte(String email) throws IOException {
-        return chercherCompte(lireComptes(), email);
-    }
-
-    private CompteEnregistre chercherCompte(String contenu, String email) throws IOException {
+    /** Sépare le contenu du tableau en un texte JSON par compte, en vérifiant le format. */
+    private List<String> decouper(String contenu) throws IOException {
+        List<String> comptes = new ArrayList<>();
         if (contenu.isEmpty()) {
-            return null;
+            return comptes;
         }
 
         Matcher lecteur = COMPTE.matcher(contenu);
         int position = 0;
-        CompteEnregistre compteTrouve = null;
         while (true) {
             lecteur.region(position, contenu.length());
             if (!lecteur.lookingAt()) {
                 throw new IOException("Un compte dans le fichier JSON a un format invalide.");
             }
-            if (email.equalsIgnoreCase(lireChaine(lecteur.group("email")))) {
-                if (compteTrouve != null) {
-                    throw new IOException("Plusieurs comptes ont la même adresse e-mail.");
-                }
-                compteTrouve = lireCompte(lecteur);
-            }
+            comptes.add(lecteur.group().strip());
             position = lecteur.end();
 
             if (position == contenu.length()) {
@@ -123,6 +152,32 @@ public class JsonStorage {
                 throw new IOException("Les comptes doivent être séparés par des virgules.");
             }
             position++;
+        }
+        return comptes;
+    }
+
+    private Matcher lireChamps(String compte) throws IOException {
+        Matcher champs = COMPTE.matcher(compte);
+        if (!champs.matches()) {
+            throw new IOException("Un compte dans le fichier JSON a un format invalide.");
+        }
+        return champs;
+    }
+
+    public CompteEnregistre chercherCompte(String email) throws IOException {
+        return chercherCompte(decouper(lireComptes()), email);
+    }
+
+    private CompteEnregistre chercherCompte(List<String> comptes, String email) throws IOException {
+        CompteEnregistre compteTrouve = null;
+        for (String compte : comptes) {
+            Matcher champs = lireChamps(compte);
+            if (email.equalsIgnoreCase(lireChaine(champs.group("email")))) {
+                if (compteTrouve != null) {
+                    throw new IOException("Plusieurs comptes ont la même adresse e-mail.");
+                }
+                compteTrouve = lireCompte(champs);
+            }
         }
         return compteTrouve;
     }
@@ -140,15 +195,43 @@ public class JsonStorage {
             if (type.equals("PATIENT")) {
                 utilisateur = new Patient(id, nom, prenom, naissance, email);
             } else if (type.equals("MEDECIN")) {
-                utilisateur = new Medecin(id, nom, prenom, naissance, email);
+                Medecin medecin = new Medecin(id, nom, prenom, naissance, email);
+                String specialites = lecteur.group("specialites");
+                if (specialites != null) {
+                    Matcher element = ELEMENT.matcher(specialites);
+                    while (element.find()) {
+                        medecin.ajouterSpecialite(Specialite.creer(lireChaine(element.group())));
+                    }
+                }
+                utilisateur = medecin;
             } else {
                 throw new IOException("Rôle inconnu dans le fichier des comptes.");
             }
             String empreinte = lireChaine(lecteur.group("empreinteMotDePasse"));
             return new CompteEnregistre(utilisateur, empreinte);
         } catch (IllegalArgumentException | DateTimeParseException erreur) {
-            throw new IOException("Identifiant ou date invalide dans le fichier des comptes.", erreur);
+            throw new IOException("Identifiant, date ou spécialité invalide dans le fichier des comptes.", erreur);
         }
+    }
+
+    /** Écrit un compte sur une ligne. Sans spécialités (null), le champ est omis, comme pour un patient. */
+    private static String enregistrement(String id, String type, String nom, String prenom, String dateNaissance,
+                                         String email, String empreinte, List<String> specialites) {
+        String json = "{\"id\": " + chaine(id)
+                + ", \"type\": " + chaine(type)
+                + ", \"nom\": " + chaine(nom)
+                + ", \"prenom\": " + chaine(prenom)
+                + ", \"dateNaissance\": " + chaine(dateNaissance)
+                + ", \"email\": " + chaine(email)
+                + ", \"empreinteMotDePasse\": " + chaine(empreinte);
+        if (specialites != null) {
+            List<String> elements = new ArrayList<>();
+            for (String libelle : specialites) {
+                elements.add(chaine(libelle));
+            }
+            json += ", \"specialites\": [" + String.join(", ", elements) + "]";
+        }
+        return json + "}";
     }
 
     private static String champ(String nom) {
@@ -187,4 +270,3 @@ public class JsonStorage {
         });
     }
 }
-

@@ -1,9 +1,11 @@
 package view;
 
 import java.io.Console;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
+import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Utilisateur;
 
@@ -34,11 +36,38 @@ public class AccueilView {
         System.out.println("Adresse e-mail : " + utilisateur.getEmail());
         if (utilisateur instanceof Medecin) {
             System.out.println("Profil : médecin");
+            System.out.println("1. Gérer mes spécialités");
         } else {
             System.out.println("Profil : patient");
         }
         System.out.println("0. Quitter");
         return lireChoix();
+    }
+
+    // US.M.01
+    public String demanderChoixSpecialites(List<Specialite> specialites) {
+        System.out.println();
+        System.out.println("=== Mes spécialités ===");
+        if (specialites.isEmpty()) {
+            System.out.println("Vous n'êtes référencé dans aucune spécialité.");
+        } else {
+            for (Specialite specialite : specialites) {
+                System.out.println("- " + specialite.getLibelle());
+            }
+        }
+        System.out.println("1. Ajouter une spécialité");
+        System.out.println("2. Retirer une spécialité");
+        System.out.println("0. Retour");
+        return lireChoix();
+    }
+
+    public void afficherListeNumerotee(String titre, List<String> elements) {
+        System.out.println();
+        System.out.println(titre + " :");
+        for (int i = 0; i < elements.size(); i++) {
+            System.out.println((i + 1) + ". " + elements.get(i));
+        }
+        System.out.println("0. Annuler");
     }
 
     private String lireChoix() {

@@ -72,14 +72,18 @@ class Medecin {
   - delaiAnnulationHeures : int
   - patientsBloques : List<Patient>
   - specialites : List<Specialite>
+  - rendezVous : List<RendezVous>
   + {static} rechercher(ville : String, specialite : String) : List<Medecin>
   + getFiche() : String
   + ajouterSpecialite(s : Specialite) : void
+  + supprimerSpecialite(s : Specialite) : void
+  + getSpecialites() : List<Specialite>
   + renseignerAdresseCabinet(adresse : String) : void
   + definirPolitiqueAnnulation(p : PolitiqueAnnulation, delaiHeures : int) : void
   + fournirCertifications(documents : List<String>) : void
   + renseignerCoordonneesBancaires(iban : String) : void
   + passerPremium(s : Specialite) : void
+  + ajouterRendezVous(rdv : RendezVous) : void
   + consulterAgenda() : List<RendezVous>
   + redigerOrdonnance(p : Patient, s : Specialite) : Ordonnance
   + recevoirPaiement(montant : double) : void
@@ -119,6 +123,7 @@ class Specialite {
   - {static} libellesDisponibles : List<String>
   - {static} medicamentsAssocies : Map<String, List<String>>
   + {static} listerLibelles() : List<String>
+  + {static} creer(libelle : String) : Specialite
   + setActif(actif : boolean) : void
   + definirHonoraires(montant : double) : void
   + definirDisponibilites(d : List<Creneau>) : void
