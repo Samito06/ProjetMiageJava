@@ -92,4 +92,14 @@ public class PatientSantePlus extends Patient {
         }
         return numeroSecu.substring(0, 1) + " ** ** ** *** " + numeroSecu.substring(13);
     }
+
+    // ===== US.P.S+.1 : arrêter l'abonnement santé+ =====
+    // Le patient revient à un compte santé gratuit.
+    // En Java, un objet ne peut pas changer de classe :
+    // on renvoie donc un nouvel objet Patient, comme pour la souscription (US.P.S.7) mais à l'envers.
+    public Patient resilierSantePlus() {
+        System.out.println("Abonnement santé+ résilié. Vous repassez en compte santé (gratuit).");
+        // le patient garde la même identité (id, nom, prénom, date de naissance, email)
+        return new Patient(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+    }
 }
