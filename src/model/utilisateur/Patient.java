@@ -1,6 +1,37 @@
 package model.utilisateur;
 
-/** Structure de depart : fonctionnalites a implementer. */
-public class Patient extends Utilisateur {
-}
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
+import model.rendezvous.RendezVous;
+
+/** Patient santé (compte gratuit). */
+public class Patient extends Utilisateur {
+
+    // ===== US.P.S.6 : historique des rendez-vous =====
+    // La liste de tous les rendez-vous du patient (vide au départ)
+    private final List<RendezVous> rendezVous = new ArrayList<>();
+
+    // Ajoute un rendez-vous à l'historique
+    // (sera appelée par la prise de rendez-vous, US.P.S.4)
+    public void ajouterRendezVous(RendezVous rdv) {
+        if (rdv == null) {
+            throw new IllegalArgumentException("Le rendez-vous ne peut pas être vide.");
+        }
+        rendezVous.add(rdv);
+    }
+
+    // Renvoie l'historique en lecture seule :
+    // on peut le lire, mais personne ne peut le modifier depuis l'extérieur
+    public List<RendezVous> consulterHistorique() {
+        return Collections.unmodifiableList(rendezVous);
+    }
+
+    // Nombre de rendez-vous dans l'historique
+    public int nombreRendezVous() {
+        return rendezVous.size();
+    }
+
+    // TODO quand RendezVous sera rempli : trier l'historique par date du créneau
+}
