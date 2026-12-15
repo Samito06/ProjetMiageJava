@@ -36,8 +36,7 @@ public class AccueilController {
                 case "2":
                     Utilisateur utilisateurConnecte = utilisateurs.seConnecter();
                     if (utilisateurConnecte != null) {
-                        ouvrirEspacePersonnel(utilisateurConnecte);
-                        continuer = false;
+                        continuer = ouvrirEspacePersonnel(utilisateurConnecte);
                     }
                     break;
                 case "3":
@@ -49,7 +48,6 @@ public class AccueilController {
                     vue.afficherMessage("Prise de rendez-vous : fonctionnalite a implementer.");
                     break;
                 case "0":
-                    vue.afficherMessage("Au revoir !");
                     continuer = false;
                     break;
                 default:
@@ -57,32 +55,39 @@ public class AccueilController {
                     break;
             }
         }
+        vue.afficherMessage("Au revoir !");
     }
 
-    private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
+    // true revient au menu public. false quitte l'application.
+    private boolean ouvrirEspacePersonnel(Utilisateur utilisateur) {
         // Un patient a son propre espace (US patient santé et santé+)
         if (utilisateur instanceof Patient) {
             PatientController espacePatient = new PatientController(new PatientView(vue));
             espacePatient.ouvrirEspace((Patient) utilisateur);
-            return;
+            return true;
         }
         // Une pharmacie a son propre espace (US.PH1 a US.PH4)
         if (utilisateur instanceof Pharmaceutique) {
             StockStorage stocks = new StockStorage(Path.of("data/pharmacies"));
             new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks).demarrer();
-            return;
+            return false;
         }
-        String choix = vue.demanderChoixEspacePersonnel(utilisateur);
-        while (!choix.equals("0")) {
-            if (utilisateur instanceof Medecin medecin && choix.equals("1")) {
+        while (true) {
+            String choix = vue.demanderChoixEspacePersonnel(utilisateur);
+            if (choix.equals("1")) {
+                vue.afficherConfigurationCompte(utilisateur);
+            } else if (choix.equals("2")) {
+                vue.afficherMessage("Tu es déconnecté.");
+                return true;
+            } else if (choix.equals("3") && utilisateur instanceof Medecin medecin) {
                 medecins.gererSpecialites(medecin);
-            } else if (utilisateur instanceof Medecin medecin && choix.equals("2")) {
+            } else if (choix.equals("4") && utilisateur instanceof Medecin medecin) {
                 medecins.fournirCertification(medecin);
+            } else if (choix.equals("0")) {
+                return false;
             } else {
                 vue.afficherMessage("Choix invalide.");
             }
-            choix = vue.demanderChoixEspacePersonnel(utilisateur);
         }
-        vue.afficherMessage("Au revoir !");
     }
 }

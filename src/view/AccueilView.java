@@ -34,18 +34,31 @@ public class AccueilView {
         System.out.println();
         System.out.println("=== Espace personnel ===");
         System.out.println("Bienvenue " + utilisateur.getPrenom() + " " + utilisateur.getNom() + " !");
+        System.out.println("1. Configuration du compte");
+        System.out.println("2. Se déconnecter");
+        if (utilisateur instanceof Medecin) {
+            System.out.println("3. Gérer mes spécialités");
+            System.out.println("4. Fournir un diplôme ou une certification");
+        }
+        System.out.println("0. Quitter");
+        return lireChoix();
+    }
+
+    public void afficherConfigurationCompte(Utilisateur utilisateur) {
+        System.out.println();
+        System.out.println("=== Configuration du compte ===");
+        System.out.println("Nom : " + utilisateur.getNom());
+        System.out.println("Prénom : " + utilisateur.getPrenom());
+        System.out.println("Date de naissance : " + utilisateur.getDateNaissance());
         System.out.println("Adresse e-mail : " + utilisateur.getEmail());
         if (utilisateur instanceof Medecin) {
             System.out.println("Profil : médecin");
-            System.out.println("1. Gérer mes spécialités");
-            System.out.println("2. Fournir un diplôme ou une certification");
         } else if (utilisateur instanceof Pharmaceutique) {
             System.out.println("Profil : pharmaceutique");
         } else {
             System.out.println("Profil : patient");
         }
-        System.out.println("0. Quitter");
-        return lireChoix();
+        lireChoix("Appuie sur Entrée pour revenir à ton espace");
     }
 
     // US.M.01
@@ -75,8 +88,12 @@ public class AccueilView {
     }
 
     private String lireChoix() {
+        return lireChoix("Votre choix");
+    }
+
+    private String lireChoix(String libelle) {
         try {
-            return demanderTexte("Votre choix").strip();
+            return demanderTexte(libelle).strip();
         } catch (NoSuchElementException erreur) {
             return "0";
         }
