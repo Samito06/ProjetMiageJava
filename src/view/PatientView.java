@@ -28,12 +28,13 @@ public class PatientView {
             System.out.println("4. Définir mes disponibilités");
             System.out.println("5. Configurer mon compte et mes consentements");
             System.out.println("6. Paiement automatique : simuler le règlement d'une consultation");
+            System.out.println("7. Configuration du compte");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
             System.out.println("2. Consulter mon historique de rendez-vous");
+            System.out.println("4. Configuration du compte");
         }
-        System.out.println("4. Configuration du compte");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
     }

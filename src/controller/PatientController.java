@@ -33,8 +33,6 @@ public class PatientController {
                 if (choix.equals("0")) {
                     vue.afficherMessage("Tu es déconnecté.");
                     continuer = false;
-                } else if (choix.equals("4")) {
-                    vue.afficherConfigurationCompte(patient);
                 } else if (patient instanceof PatientSantePlus) {
                     patient = traiterChoixSantePlus((PatientSantePlus) patient, choix);
                 } else {
@@ -60,6 +58,9 @@ public class PatientController {
                 return patient;
             case "2": // US.P.S.6 : historique
                 vue.afficherHistorique(patient);
+                return patient;
+            case "4": // US.U.I.2 (Yoann) : configuration du compte
+                vue.afficherConfigurationCompte(patient);
                 return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
@@ -90,6 +91,9 @@ public class PatientController {
                 return patient;
             case "6": // US.P.S+.9 : paiement automatique (simulation, en attendant les vraies consultations)
                 simulerPaiementAutomatique(patient);
+                return patient;
+            case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
+                vue.afficherConfigurationCompte(patient);
                 return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
