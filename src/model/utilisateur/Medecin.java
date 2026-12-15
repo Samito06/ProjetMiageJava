@@ -1,11 +1,40 @@
 package model.utilisateur;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
+import model.specialite.Specialite;
+
 public class Medecin extends Utilisateur {
+    private final List<Specialite> specialites = new ArrayList<>();
+
     public Medecin(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         super(id, nom, prenom, dateNaissance, email);
     }
-}
 
+    // US.M.01 : définir les spécialités pour lesquelles le médecin est référencé.
+    public void ajouterSpecialite(Specialite specialite) {
+        if (specialite == null) {
+            throw new IllegalArgumentException("Choisis une spécialité.");
+        }
+        for (Specialite existante : specialites) {
+            if (existante.getLibelle().equals(specialite.getLibelle())) {
+                throw new IllegalArgumentException("Tu es déjà référencé comme " + specialite.getLibelle() + ".");
+            }
+        }
+        specialites.add(specialite);
+    }
+
+    public void supprimerSpecialite(Specialite specialite) {
+        if (!specialites.remove(specialite)) {
+            throw new IllegalArgumentException("Tu n'es pas référencé dans cette spécialité.");
+        }
+    }
+
+    public List<Specialite> getSpecialites() {
+        return Collections.unmodifiableList(specialites);
+    }
+}

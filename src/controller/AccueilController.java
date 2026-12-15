@@ -2,6 +2,7 @@ package controller;
 
 import java.nio.file.Path;
 
+import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
@@ -14,10 +15,12 @@ import view.PharmacieView;
 public class AccueilController {
     private final AccueilView vue;
     private final UtilisateurController utilisateurs;
+    private final MedecinController medecins;
 
-    public AccueilController(AccueilView vue, UtilisateurController utilisateurs) {
+    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins) {
         this.vue = vue;
         this.utilisateurs = utilisateurs;
+        this.medecins = medecins;
     }
 
     public void demarrer() {
@@ -76,10 +79,12 @@ public class AccueilController {
             } else if (choix.equals("2")) {
                 vue.afficherMessage("Tu es déconnecté.");
                 return true;
+            } else if (choix.equals("3") && utilisateur instanceof Medecin medecin) {
+                medecins.gererSpecialites(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {
-                vue.afficherMessage("Choix invalide. Saisis 0, 1 ou 2.");
+                vue.afficherMessage("Choix invalide.");
             }
         }
     }

@@ -2,6 +2,7 @@ import java.nio.file.Path;
 import java.util.Scanner;
 
 import controller.AccueilController;
+import controller.MedecinController;
 import controller.UtilisateurController;
 import persistence.JsonStorage;
 import view.AccueilView;
@@ -14,7 +15,8 @@ public class Main {
             AccueilView vue = new AccueilView(clavier);
             JsonStorage stockage = new JsonStorage(Path.of("data/json/utilisateurs.json"));
             UtilisateurController utilisateurs = new UtilisateurController(vue, stockage);
-            AccueilController controleur = new AccueilController(vue, utilisateurs);
+            MedecinController medecins = new MedecinController(vue, stockage);
+            AccueilController controleur = new AccueilController(vue, utilisateurs, medecins);
             controleur.demarrer();
         }
     }

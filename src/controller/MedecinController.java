@@ -1,0 +1,124 @@
+package controller;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import model.specialite.Specialite;
+import model.utilisateur.Medecin;
+import persistence.JsonStorage;
+import view.AccueilView;
+
+/** Actions de l'espace médecin. */
+public class MedecinController {
+    private final AccueilView vue;
+    private final JsonStorage stockage;
+
+    public MedecinController(AccueilView vue, JsonStorage stockage) {
+        this.vue = vue;
+        this.stockage = stockage;
+    }
+
+    // US.M.01 : définir les spécialités pour lesquelles le médecin est référencé.
+    public void gererSpecialites(Medecin medecin) {
+        String choix = vue.demanderChoixSpecialites(medecin.getSpecialites());
+        while (!choix.equals("0")) {
+            switch (choix) {
+                case "1":
+                    ajouterSpecialite(medecin);
+                    break;
+                case "2":
+                    supprimerSpecialite(medecin);
+                    break;
+                default:
+                    vue.afficherMessage("Choix invalide. Saisissez 0, 1 ou 2.");
+                    break;
+            }
+            choix = vue.demanderChoixSpecialites(medecin.getSpecialites());
+        }
+    }
+
+    private void ajouterSpecialite(Medecin medecin) {
+        List<String> proposees = new ArrayList<>(Specialite.listerLibelles());
+        for (Specialite specialite : medecin.getSpecialites()) {
+            proposees.remove(specialite.getLibelle());
+        }
+        if (proposees.isEmpty()) {
+            vue.afficherMessage("Vous êtes déjà référencé dans toutes les spécialités proposées.");
+            return;
+        }
+
+        int numero = choisir("Spécialités disponibles", proposees);
+        if (numero < 0) {
+            return;
+        }
+        Specialite specialite = Specialite.creer(proposees.get(numero));
+        try {
+            medecin.ajouterSpecialite(specialite);
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+            return;
+        }
+        if (sauvegarder(medecin)) {
+            vue.afficherMessage("Spécialité ajoutée : " + specialite.getLibelle() + ".");
+        } else {
+            medecin.supprimerSpecialite(specialite);
+        }
+    }
+
+    private void supprimerSpecialite(Medecin medecin) {
+        List<Specialite> actuelles = new ArrayList<>(medecin.getSpecialites());
+        if (actuelles.isEmpty()) {
+            vue.afficherMessage("Vous n'avez aucune spécialité à retirer.");
+            return;
+        }
+
+        List<String> libelles = new ArrayList<>();
+        for (Specialite specialite : actuelles) {
+            libelles.add(specialite.getLibelle());
+        }
+        int numero = choisir("Spécialité à retirer", libelles);
+        if (numero < 0) {
+            return;
+        }
+        Specialite specialite = actuelles.get(numero);
+        medecin.supprimerSpecialite(specialite);
+        if (sauvegarder(medecin)) {
+            vue.afficherMessage("Spécialité retirée : " + specialite.getLibelle() + ".");
+        } else {
+            // On remet le médecin dans l'état enregistré dans le fichier.
+            medecin.ajouterSpecialite(specialite);
+        }
+    }
+
+    /** Renvoie l'indice de l'élément choisi, ou -1 si le médecin annule ou saisit un numéro invalide. */
+    private int choisir(String titre, List<String> elements) {
+        vue.afficherListeNumerotee(titre, elements);
+        try {
+            int numero = Integer.parseInt(vue.demanderTexte("Numéro").strip());
+            if (numero == 0) {
+                return -1;
+            }
+            if (numero >= 1 && numero <= elements.size()) {
+                return numero - 1;
+            }
+        } catch (NumberFormatException erreur) {
+            // Traité comme un numéro invalide ci-dessous.
+        } catch (NoSuchElementException erreur) {
+            return -1;
+        }
+        vue.afficherMessage("Numéro invalide. Saisissez un nombre de 0 à " + elements.size() + ".");
+        return -1;
+    }
+
+    private boolean sauvegarder(Medecin medecin) {
+        try {
+            stockage.enregistrerSpecialites(medecin);
+            return true;
+        } catch (IOException | IllegalStateException erreur) {
+            vue.afficherMessage("Impossible d'enregistrer vos spécialités : " + erreur.getMessage());
+            return false;
+        }
+    }
+}
