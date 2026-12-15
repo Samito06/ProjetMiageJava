@@ -1,7 +1,9 @@
 package controller;
 
+import model.utilisateur.Patient;
 import model.utilisateur.Utilisateur;
 import view.AccueilView;
+import view.PatientView;
 
 /** Navigation du menu ; les regles metier resteront dans le modele. */
 public class AccueilController {
@@ -50,6 +52,12 @@ public class AccueilController {
     }
 
     private void ouvrirEspacePersonnel(Utilisateur utilisateur) {
+        // Un patient a son propre espace (US patient santé et santé+)
+        if (utilisateur instanceof Patient) {
+            PatientController espacePatient = new PatientController(new PatientView(vue));
+            espacePatient.ouvrirEspace((Patient) utilisateur);
+            return;
+        }
         String choix = vue.demanderChoixEspacePersonnel(utilisateur);
         while (!choix.equals("0")) {
             vue.afficherMessage("Choix invalide. Saisis 0 pour quitter.");
