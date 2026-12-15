@@ -121,11 +121,17 @@ public class PatientController {
 
     // Accepte "25", "25.50" ou "25,50" (virgule à la française)
     private BigDecimal lireMontant(String saisie) {
+        BigDecimal montant;
         try {
-            return new BigDecimal(saisie.strip().replace(",", "."));
+            montant = new BigDecimal(saisie.strip().replace(",", "."));
         } catch (NumberFormatException erreur) {
             throw new IllegalArgumentException("Montant invalide : écrivez par exemple 25,50.");
         }
+        // pas plus de 2 chiffres après la virgule : on paie en centimes
+        if (montant.scale() > 2) {
+            throw new IllegalArgumentException("Montant invalide : 2 chiffres après la virgule au maximum.");
+        }
+        return montant;
     }
 
     // ===== US.P.S+.2 : configurer mon compte et mes consentements =====
