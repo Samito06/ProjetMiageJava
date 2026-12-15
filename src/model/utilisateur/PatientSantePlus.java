@@ -1,7 +1,15 @@
 package model.utilisateur;
 
+import java.time.LocalDate;
+import java.util.UUID;
+
 /** Patient abonné santé+ : il a accès aux services avancés. */
 public class PatientSantePlus extends Patient {
+
+    // Constructeur ajouté par Yoann : il transmet les infos à Patient puis à Utilisateur
+    public PatientSantePlus(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
+        super(id, nom, prenom, dateNaissance, email);
+    }
 
     // ===== US.P.S+.8 : informations administratives =====
     // "private" : personne en dehors de la classe ne peut lire ces données sensibles directement
