@@ -20,6 +20,7 @@ import java.util.regex.Pattern;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
+import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
 
 /** Lit et écrit le tableau JSON des comptes dans le format de l'application. */
@@ -204,6 +205,8 @@ public class JsonStorage {
                     }
                 }
                 utilisateur = medecin;
+            } else if (type.equals("PHARMACEUTIQUE")) {
+                utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
             } else {
                 throw new IOException("Rôle inconnu dans le fichier des comptes.");
             }

@@ -45,14 +45,16 @@ public class UtilisateurController {
             String prenom = vue.demanderTexte("Prénom");
             LocalDate naissance = LocalDate.parse(vue.demanderTexte("Date de naissance (AAAA-MM-JJ)").strip());
             String email = vue.demanderTexte("Adresse e-mail");
-            String choix = vue.demanderTexte("Rôle (1. Patient, 2. Médecin)").strip();
+            String choix = vue.demanderTexte("Rôle (1. Patient, 2. Médecin, 3. Pharmaceutique)").strip();
             Role role;
             if (choix.equals("1")) {
                 role = Role.PATIENT;
             } else if (choix.equals("2")) {
                 role = Role.MEDECIN;
+            } else if (choix.equals("3")) {
+                role = Role.PHARMACEUTIQUE;
             } else {
-                throw new IllegalArgumentException("Choisis 1 pour patient ou 2 pour médecin.");
+                throw new IllegalArgumentException("Choisis 1 pour patient, 2 pour médecin ou 3 pour pharmaceutique.");
             }
             char[] motDePasse = vue.demanderMotDePasse();
             try {
