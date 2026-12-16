@@ -28,6 +28,8 @@ Depuis le menu public, choisissez **3. Consulter les médecins à proximité**. 
 
 L’espace patient propose la même recherche avec **p**, et la recherche par spécialité avec **m**. Depuis le menu public, **5. Consulter les spécialités** affiche le catalogue de la plateforme.
 
+L’option publique **6. Consulter la fiche d’un médecin** affiche ses spécialités, ses honoraires et le prochain créneau libre par spécialité.
+
 ## Ajouter une user story
 
 1. Compléter les objets et les règles dans `src/model/`.

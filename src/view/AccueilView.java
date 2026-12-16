@@ -30,6 +30,7 @@ public class AccueilView {
         System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("5. Consulter les spécialités");
+        System.out.println("6. Consulter la fiche d'un médecin");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -63,6 +64,29 @@ public class AccueilView {
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
         System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km. Prochain créneau libre : %s%n",
                 medecin.getPrenom(), medecin.getNom(), distance, creneau);
+    }
+
+    public void afficherEnteteFicheMedecin(Medecin medecin) {
+        System.out.println();
+        System.out.println("=== Fiche médecin ===");
+        System.out.println("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        if (medecin.getSpecialites().isEmpty()) {
+            System.out.println("Aucune spécialité renseignée.");
+        }
+    }
+
+    public void afficherSpecialiteFiche(Specialite specialite, Creneau prochain) {
+        System.out.println("- " + specialite.getLibelle());
+        String honoraires = "non renseignés";
+        if (specialite.getHonoraires() != null) {
+            honoraires = specialite.getHonoraires().toPlainString() + " €";
+        }
+        System.out.println("  Honoraires : " + honoraires);
+        if (prochain == null) {
+            System.out.println("  Aucun créneau libre à venir.");
+        } else {
+            System.out.println("  Prochain créneau libre : " + prochain);
+        }
     }
 
     public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {

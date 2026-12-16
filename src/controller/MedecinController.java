@@ -42,6 +42,35 @@ public class MedecinController {
         vue.afficherCatalogueSpecialites(Specialite.listerLibelles());
     }
 
+    public void consulterFicheMedecin() {
+        try {
+            List<Medecin> medecins = stockage.listerMedecins();
+            if (medecins.isEmpty()) {
+                vue.afficherMessage("Aucun médecin inscrit.");
+                return;
+            }
+
+            List<String> noms = new ArrayList<>();
+            for (Medecin medecin : medecins) {
+                noms.add("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+            }
+            int numero = choisir("Médecins inscrits", noms);
+            if (numero < 0) {
+                return;
+            }
+
+            Medecin medecin = medecins.get(numero);
+            List<RendezVous> rendezVousMedecin = rendezVous.lirePourMedecin(medecin.getId());
+            vue.afficherEnteteFicheMedecin(medecin);
+            for (Specialite specialite : medecin.getSpecialites()) {
+                Creneau prochain = medecin.premierCreneauLibre(rendezVousMedecin, specialite);
+                vue.afficherSpecialiteFiche(specialite, prochain);
+            }
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de consulter la fiche du médecin : " + erreur.getMessage());
+        }
+    }
+
     public void consulterMedecinsProches() {
         try {
             Position depart = demanderPosition("de recherche");

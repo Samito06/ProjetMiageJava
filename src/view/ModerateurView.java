@@ -65,10 +65,6 @@ public class ModerateurView {
         return vue.demanderTexte("Votre choix").strip();
     }
 
-    public void afficherConfigurationCompte(Moderateur moderateur) {
-        vue.afficherConfigurationCompte(moderateur);
-    }
-
     public String demanderTexte(String libelle) {
         return vue.demanderTexte(libelle);
     }

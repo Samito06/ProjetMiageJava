@@ -15,11 +15,14 @@ public class ModerateurController {
     private final ModerateurView vue;
     private final JsonStorage stockage;
     private final ModerationStorage stockageModeration;
+    private final UtilisateurController utilisateurs;
 
-    public ModerateurController(ModerateurView vue, JsonStorage stockage, ModerationStorage stockageModeration) {
+    public ModerateurController(ModerateurView vue, JsonStorage stockage, ModerationStorage stockageModeration,
+                                UtilisateurController utilisateurs) {
         this.vue = vue;
         this.stockage = stockage;
         this.stockageModeration = stockageModeration;
+        this.utilisateurs = utilisateurs;
     }
 
     public void ouvrirEspace(Moderateur moderateur) {
@@ -41,7 +44,7 @@ public class ModerateurController {
                         validerOuRefuserMedecin(moderateur);
                         break;
                     case "3":
-                        vue.afficherConfigurationCompte(moderateur);
+                        utilisateurs.ouvrirConfigurationCompte(moderateur);
                         break;
                     case "0":
                         vue.afficherMessage("Tu es déconnecté.");

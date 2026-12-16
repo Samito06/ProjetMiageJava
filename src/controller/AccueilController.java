@@ -53,11 +53,14 @@ public class AccueilController {
                 case "5":
                     medecins.consulterSpecialites();
                     break;
+                case "6":
+                    medecins.consulterFicheMedecin();
+                    break;
                 case "0":
                     continuer = false;
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 5.");
+                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 6.");
                     break;
             }
         }
