@@ -1,12 +1,14 @@
 package controller;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import model.medical.Ordonnance;
 import model.utilisateur.Pharmaceutique;
+import persistence.OrdonnanceStorage;
 import persistence.StockStorage;
 import view.PharmacieView;
 
@@ -110,8 +112,9 @@ public class PharmacieController {
     private void sauvegarder() {
         try {
             stockage.sauvegarder(pharmacie);
+            new OrdonnanceStorage(Path.of("data/json/ordonnances.json")).sauvegarder(); // médicaments délivrés
         } catch (IOException erreur) {
-            vue.afficherMessage("Attention : le stock n'a pas pu être sauvegardé (" + erreur.getMessage() + ").");
+            vue.afficherMessage("Attention : le stock ou l'ordonnance n'a pas pu être sauvegardé (" + erreur.getMessage() + ").");
         }
     }
 

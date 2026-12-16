@@ -34,7 +34,7 @@ public class JsonStorage {
     }
 
     private static final String CHAINE = "\"(?:[^\"\\\\\\x00-\\x1f]++|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*+\"";
-    private static final String LISTE = "\\[\\s*(?:" + CHAINE + "\\s*(?:,\\s*" + CHAINE + "\\s*)*)?\\]";
+    static final String LISTE = "\\[\\s*(?:" + CHAINE + "\\s*(?:,\\s*" + CHAINE + "\\s*)*)?\\]";
     private static final Pattern COMPTE = Pattern.compile("\\s*\\{\\s*"
             + champ("id") + ",\\s*"
             + champ("type") + ",\\s*"
@@ -290,7 +290,7 @@ public class JsonStorage {
     }
 
     /** Lit un tableau JSON de chaînes ; un champ absent (null) donne une liste vide. */
-    private static List<String> lireListe(String json) {
+    static List<String> lireListe(String json) {
         List<String> elements = new ArrayList<>();
         if (json != null) {
             Matcher element = ELEMENT.matcher(json);
@@ -301,7 +301,7 @@ public class JsonStorage {
         return elements;
     }
 
-    private static String ecrireListe(List<String> valeurs) {
+    static String ecrireListe(List<String> valeurs) {
         List<String> elements = new ArrayList<>();
         for (String valeur : valeurs) {
             elements.add(chaine(valeur));
