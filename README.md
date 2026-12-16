@@ -18,6 +18,8 @@ Pour essayer l’inscription, utilisez une adresse fictive, une date au format `
 
 Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes informations personnelles**. Laissez un champ vide pour garder sa valeur. Si vous changez l’e-mail, utilisez la nouvelle adresse à la prochaine connexion.
 
+Dans **Configuration du compte**, l’option **2** supprime le compte après confirmation et vérification du mot de passe. Elle enregistre une demande à traiter dans `data/json/demandes-effacement/` pour les données associées, puis ramène au menu public.
+
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
 ## Consulter les médecins à proximité

@@ -47,7 +47,7 @@ public class ModerateurController {
                         consulterDossiersEnAttente(moderateur);
                         break;
                     case "4":
-                        utilisateurs.ouvrirConfigurationCompte(moderateur);
+                        continuer = !utilisateurs.ouvrirConfigurationCompte(moderateur);
                         break;
                     case "0":
                         vue.afficherMessage("Tu es déconnecté.");

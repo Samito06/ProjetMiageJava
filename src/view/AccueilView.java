@@ -108,8 +108,16 @@ public class AccueilView {
             System.out.println("Profil : patient");
         }
         System.out.println("1. Modifier mes informations personnelles");
+        System.out.println("2. Supprimer mon compte et demander l’effacement de mes données");
         System.out.println("0. Retour");
         return lireChoix();
+    }
+
+    public boolean confirmerSuppressionCompte() {
+        System.out.println("La suppression du compte est définitive et ferme ta session.");
+        System.out.println("Les données associées feront l’objet d’une demande d’effacement à traiter.");
+        return demanderTexte("Tape SUPPRIMER pour confirmer, ou appuie sur Entrée pour annuler")
+                .strip().equals("SUPPRIMER");
     }
 
     // US.M.01

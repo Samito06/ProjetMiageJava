@@ -57,7 +57,10 @@ public class PatientController {
         while (continuer) {
             try {
                 String choix = vue.demanderChoix(patient);
-                if (choix.equalsIgnoreCase("r")) {          // US.P.S.4
+                String choixConfiguration = patient instanceof PatientSantePlus ? "7" : "4";
+                if (choix.equals(choixConfiguration)) {
+                    continuer = !utilisateurs.ouvrirConfigurationCompte(patient);
+                } else if (choix.equalsIgnoreCase("r")) {  // US.P.S.4
                     rendezVousController.prendreRendezVous(patient);
                 } else if (choix.equalsIgnoreCase("a")) {   // US.P.S.5 et US.P.S.8
                     rendezVousController.annulerRendezVous(patient);
@@ -96,9 +99,6 @@ public class PatientController {
             case "2": // US.P.S.6 : historique
                 vue.afficherHistorique(patient);
                 return patient;
-            case "4": // US.U.I.2 (Yoann) : configuration du compte
-                utilisateurs.ouvrirConfigurationCompte(patient);
-                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
@@ -132,9 +132,6 @@ public class PatientController {
                 } catch (IOException erreur) {
                     vue.afficherMessage("Impossible d'enregistrer le paiement : " + erreur.getMessage());
                 }
-                return patient;
-            case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
-                utilisateurs.ouvrirConfigurationCompte(patient);
                 return patient;
             case "8": // US.P.S+.7 : mes documents (factures et ordonnances)
                 vue.afficherDocuments(patient, chercherOrdonnances(patient));

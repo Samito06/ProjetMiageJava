@@ -39,18 +39,47 @@ public class UtilisateurController {
         return null;
     }
 
-    public void ouvrirConfigurationCompte(Utilisateur utilisateur) {
+    // Renvoie true si le compte a été supprimé et que la session doit se terminer.
+    public boolean ouvrirConfigurationCompte(Utilisateur utilisateur) {
         while (true) {
             String choix = vue.demanderChoixConfigurationCompte(utilisateur);
             if (choix.equals("0") || choix.isEmpty()) {
-                return;
+                return false;
             }
             if (choix.equals("1")) {
                 modifierProfil(utilisateur);
+            } else if (choix.equals("2")) {
+                if (supprimerCompte(utilisateur)) {
+                    return true;
+                }
             } else {
-                vue.afficherMessage("Choix invalide. Saisis 0 ou 1.");
+                vue.afficherMessage("Choix invalide. Saisis 0, 1 ou 2.");
             }
         }
+    }
+
+    private boolean supprimerCompte(Utilisateur utilisateur) {
+        try {
+            if (!vue.confirmerSuppressionCompte()) {
+                vue.afficherMessage("Suppression annulée.");
+                return false;
+            }
+            char[] motDePasse = vue.demanderMotDePasse();
+            try {
+                utilisateur.supprimerCompte(motDePasse, stockage);
+            } finally {
+                Arrays.fill(motDePasse, '\0');
+            }
+            vue.afficherMessage("Compte supprimé. Demande d’effacement enregistrée.");
+            return true;
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Suppression interrompue.");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (IOException | IllegalStateException erreur) {
+            vue.afficherMessage("Impossible de terminer la suppression : " + erreur.getMessage());
+        }
+        return false;
     }
 
     private void modifierProfil(Utilisateur utilisateur) {
