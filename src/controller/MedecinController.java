@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import model.rendezvous.RendezVous;
 import model.rendezvous.StatutRdv;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
+import model.utilisateur.Position;
 import persistence.JsonStorage;
 import persistence.RendezVousStorage;
 import view.AccueilView;
@@ -29,6 +31,82 @@ public class MedecinController {
     public MedecinController(AccueilView vue, JsonStorage stockage) {
         this.vue = vue;
         this.stockage = stockage;
+    }
+
+    private record ResultatRecherche(Medecin medecin, double distance, Creneau creneau) {
+    }
+
+    public void consulterMedecinsProches() {
+        try {
+            Position depart = demanderPosition("de recherche");
+            double rayon = demanderNombre("Rayon de recherche en kilomètres");
+            if (!Double.isFinite(rayon) || rayon <= 0) {
+                throw new IllegalArgumentException("Le rayon doit être un nombre positif.");
+            }
+
+            List<ResultatRecherche> resultats = new ArrayList<>();
+            List<RendezVous> tousLesRendezVous = rendezVous.lireTous();
+            for (Medecin medecin : stockage.listerMedecins()) {
+                Position cabinet = medecin.getPositionCabinet();
+                if (cabinet == null) {
+                    continue;
+                }
+                double distance = depart.distanceVers(cabinet);
+                if (distance <= rayon) {
+                    Creneau creneau = medecin.premierCreneauLibre(tousLesRendezVous);
+                    if (creneau != null) {
+                        resultats.add(new ResultatRecherche(medecin, distance, creneau));
+                    }
+                }
+            }
+
+            if (resultats.isEmpty()) {
+                vue.afficherMessage("Aucun médecin disponible dans ce rayon.");
+                return;
+            }
+            resultats.sort(Comparator.comparingDouble(ResultatRecherche::distance));
+            for (ResultatRecherche resultat : resultats) {
+                vue.afficherMedecinProche(resultat.medecin(), resultat.distance(), resultat.creneau());
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Recherche interrompue.");
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de consulter les médecins : " + erreur.getMessage());
+        }
+    }
+
+    public void definirPositionCabinet(Medecin medecin) {
+        try {
+            Position nouvellePosition = demanderPosition("du cabinet");
+            Position anciennePosition = medecin.getPositionCabinet();
+            medecin.definirPositionCabinet(nouvellePosition);
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Position du cabinet enregistrée.");
+            } else {
+                medecin.definirPositionCabinet(anciennePosition);
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Saisie de la position interrompue.");
+        }
+    }
+
+    private Position demanderPosition(String contexte) {
+        double latitude = demanderNombre("Latitude " + contexte);
+        double longitude = demanderNombre("Longitude " + contexte);
+        return new Position(latitude, longitude);
+    }
+
+    private double demanderNombre(String libelle) {
+        String saisie = vue.demanderTexte(libelle).strip().replace(',', '.');
+        try {
+            return Double.parseDouble(saisie);
+        } catch (NumberFormatException erreur) {
+            throw new IllegalArgumentException("Saisis un nombre pour « " + libelle + " ».");
+        }
     }
 
     // US.M.01 : définir les spécialités pour lesquelles le médecin est référencé.

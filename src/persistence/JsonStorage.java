@@ -24,6 +24,7 @@ import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
+import model.utilisateur.Position;
 import model.utilisateur.Utilisateur;
 
 /** Lit et écrit le tableau JSON des comptes dans le format de l'application. */
@@ -46,6 +47,7 @@ public class JsonStorage {
             + "(?:,\\s*\"certifications\"\\s*:\\s*(?<certifications>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"honoraires\"\\s*:\\s*(?<honoraires>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"positionCabinet\"\\s*:\\s*(?<positionCabinet>" + LISTE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -262,6 +264,15 @@ public class JsonStorage {
                         }
                     }
                 }
+                String positionCabinet = lecteur.group("positionCabinet");
+                if (positionCabinet != null) {
+                    List<String> coordonnees = lireListe(positionCabinet);
+                    if (coordonnees.size() != 2) {
+                        throw new IOException("Les coordonnées du cabinet sont invalides.");
+                    }
+                    medecin.definirPositionCabinet(new Position(
+                            Double.parseDouble(coordonnees.get(0)), Double.parseDouble(coordonnees.get(1))));
+                }
                 utilisateur = medecin;
             } else if (type.equals("PHARMACEUTIQUE")) {
                 utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
@@ -323,6 +334,11 @@ public class JsonStorage {
                     + ", \"certifications\": " + ecrireListe(medecin.getCertifications())
                     + ", \"disponibilites\": " + ecrireListe(disponibilites)
                     + ", \"honoraires\": " + ecrireListe(honoraires);
+            Position position = medecin.getPositionCabinet();
+            if (position != null) {
+                json += ", \"positionCabinet\": " + ecrireListe(List.of(
+                        Double.toString(position.latitude()), Double.toString(position.longitude())));
+            }
         }
         return json + "}";
     }

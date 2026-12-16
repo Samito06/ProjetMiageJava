@@ -2,9 +2,11 @@ package view;
 
 import java.io.Console;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Pharmaceutique;
@@ -24,7 +26,7 @@ public class AccueilView {
         System.out.println("=== DoctoPasLibre ===");
         System.out.println("1. Creer un compte");
         System.out.println("2. Se connecter");
-        System.out.println("3. Consulter les medecins");
+        System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("0. Quitter");
         return lireChoix();
@@ -42,9 +44,15 @@ public class AccueilView {
             System.out.println("5. Définir mes disponibilités");
             System.out.println("6. Définir mes honoraires");
             System.out.println("7. Rédiger une ordonnance");
+            System.out.println("8. Définir la position du cabinet");
         }
         System.out.println("0. Quitter");
         return lireChoix();
+    }
+
+    public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
+        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km. Prochain créneau libre : %s%n",
+                medecin.getPrenom(), medecin.getNom(), distance, creneau);
     }
 
     public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {

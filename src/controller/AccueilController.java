@@ -40,8 +40,7 @@ public class AccueilController {
                     }
                     break;
                 case "3":
-                    // TODO US.U.NI.4 : lancer la recherche de medecins.
-                    vue.afficherMessage("Recherche de medecins : fonctionnalite a implementer.");
+                    medecins.consulterMedecinsProches();
                     break;
                 case "4":
                     // TODO US.P.S.4 : ouvrir le parcours de reservation.
@@ -90,6 +89,8 @@ public class AccueilController {
                 medecins.definirHonoraires(medecin);
             } else if (choix.equals("7") && utilisateur instanceof Medecin medecin) {
                 medecins.redigerOrdonnance(medecin);
+            } else if (choix.equals("8") && utilisateur instanceof Medecin medecin) {
+                medecins.definirPositionCabinet(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {
