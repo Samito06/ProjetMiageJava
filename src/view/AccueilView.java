@@ -31,6 +31,7 @@ public class AccueilView {
         System.out.println("4. Prendre rendez-vous");
         System.out.println("5. Consulter les spécialités");
         System.out.println("6. Consulter la fiche d'un médecin");
+        System.out.println("7. Espace laboratoire d'analyses (dépôt de résultats)");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -48,6 +49,7 @@ public class AccueilView {
             System.out.println("6. Définir mes honoraires");
             System.out.println("7. Rédiger une ordonnance");
             System.out.println("8. Définir la position du cabinet");
+            System.out.println("9. Mes résultats d'analyses");
         }
         System.out.println("0. Quitter");
         return lireChoix();

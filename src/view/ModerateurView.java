@@ -19,9 +19,24 @@ public class ModerateurView {
         System.out.println("Bienvenue " + moderateur.getPrenom() + " " + moderateur.getNom() + " !");
         System.out.println("1. Vérifier les documents d'un médecin");
         System.out.println("2. Valider ou refuser le profil d'un médecin");
-        System.out.println("3. Configuration du compte");
+        System.out.println("3. Consulter les dossiers en attente");
+        System.out.println("4. Configuration du compte");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
+    }
+
+    // US.MR.4 : affiche uniquement les dossiers en attente, dans l'ordre organisé
+    public void afficherDossiersEnAttente(List<Medecin> dossiersEnAttente) {
+        System.out.println();
+        System.out.println("=== Dossiers en attente de vérification ===");
+        for (int i = 0; i < dossiersEnAttente.size(); i++) {
+            Medecin m = dossiersEnAttente.get(i);
+            int nbDocs = m.getCertifications().size();
+            String infoDocs = nbDocs == 0 ? "aucun document" : nbDocs + " document(s) fourni(s)";
+            System.out.println((i + 1) + ". Dr " + m.getPrenom() + " " + m.getNom()
+                    + " (" + m.getEmail() + ") - " + infoDocs);
+        }
+        System.out.println("0. Retour");
     }
 
     public void afficherListeMedecins(List<Medecin> medecins, Moderateur moderateur) {
@@ -63,6 +78,29 @@ public class ModerateurView {
         System.out.println("2. Refuser le profil");
         System.out.println("0. Annuler");
         return vue.demanderTexte("Votre choix").strip();
+    }
+
+    // US.MR.5 : choix d'un motif de refus (prédéfini ou saisie libre)
+    public String demanderMotifRefus() {
+        System.out.println();
+        System.out.println("Motif du refus :");
+        System.out.println("1. Document illisible ou incomplet");
+        System.out.println("2. Diplôme non reconnu ou invalide");
+        System.out.println("3. Document manquant");
+        System.out.println("4. Autre motif (saisie libre)");
+        String choix = vue.demanderTexte("Votre choix").strip();
+        switch (choix) {
+            case "1":
+                return "Document illisible ou incomplet";
+            case "2":
+                return "Diplôme non reconnu ou invalide";
+            case "3":
+                return "Document manquant";
+            case "4":
+                return vue.demanderTexte("Précisez le motif du refus");
+            default:
+                throw new IllegalArgumentException("Choix de motif invalide (1 à 4).");
+        }
     }
 
     public String demanderTexte(String libelle) {

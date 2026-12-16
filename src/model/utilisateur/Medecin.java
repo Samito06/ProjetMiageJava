@@ -132,7 +132,7 @@ public class Medecin extends Utilisateur {
         if (medicaments.isEmpty() && analyses.isEmpty() && specialistes.isEmpty()) {
             throw new IllegalArgumentException("L'ordonnance doit contenir un médicament, une analyse ou un spécialiste.");
         }
-        Ordonnance ordonnance = new Ordonnance(idPatient);
+        Ordonnance ordonnance = new Ordonnance(idPatient, getId());
         for (String medicament : medicaments) {
             ordonnance.ajouterMedicament(medicament);
         }
@@ -141,6 +141,13 @@ public class Medecin extends Utilisateur {
         }
         specialistes.forEach(ordonnance::ajouterSpecialiste);
         return ordonnance;
+    }
+
+    // US.M.10 : copie des résultats d'analyses de mes ordonnances.
+    public List<Ordonnance> consulterResultatsAnalyses() {
+        return Ordonnance.toutes().stream()
+                .filter(o -> getId().equals(o.getIdMedecin()) && !o.getResultatsAnalyses().isEmpty())
+                .toList();
     }
 
     public boolean exerce(String specialite) {

@@ -10,7 +10,7 @@ import persistence.JsonStorage;
 import persistence.ModerationStorage;
 import view.ModerateurView;
 
-/** Espace modérateur : gère US.MR.1 (vérification) et US.MR.2 (validation/refus). */
+/** Espace modérateur : gère US.MR.1, US.MR.2, US.MR.4 et US.MR.5. */
 public class ModerateurController {
     private final ModerateurView vue;
     private final JsonStorage stockage;
@@ -44,6 +44,9 @@ public class ModerateurController {
                         validerOuRefuserMedecin(moderateur);
                         break;
                     case "3":
+                        consulterDossiersEnAttente(moderateur);
+                        break;
+                    case "4":
                         utilisateurs.ouvrirConfigurationCompte(moderateur);
                         break;
                     case "0":
@@ -51,7 +54,7 @@ public class ModerateurController {
                         continuer = false;
                         break;
                     default:
-                        vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
+                        vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 4.");
                         break;
                 }
             } catch (IllegalArgumentException erreur) {
@@ -72,12 +75,48 @@ public class ModerateurController {
         vue.afficherDocumentsMedecin(medecin, documents, moderateur);
     }
 
-    // US.MR.2 : accepter ou refuser le profil d'un médecin après vérification
+    // US.MR.2 et US.MR.5 : accepter ou refuser le profil d'un médecin avec motif de refus
     private void validerOuRefuserMedecin(Moderateur moderateur) {
         Medecin medecin = selectionnerMedecin(moderateur);
         if (medecin == null) {
             return;
         }
+        traiterDossierMedecin(moderateur, medecin);
+    }
+
+    // US.MR.4 : consulter la liste des dossiers en attente et permettre d'en traiter un directement
+    private void consulterDossiersEnAttente(Moderateur moderateur) {
+        List<Medecin> medecins;
+        try {
+            medecins = stockage.listerMedecins();
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de charger les médecins : " + erreur.getMessage());
+            return;
+        }
+
+        List<Medecin> enAttente = moderateur.consulterDossiersEnAttente(medecins);
+        if (enAttente.isEmpty()) {
+            vue.afficherMessage("Aucun dossier en attente de vérification.");
+            return;
+        }
+
+        vue.afficherDossiersEnAttente(enAttente);
+        try {
+            int numero = Integer.parseInt(vue.demanderTexte("Numéro du dossier à traiter (0 pour retour)").strip());
+            if (numero == 0) {
+                return;
+            }
+            if (numero >= 1 && numero <= enAttente.size()) {
+                traiterDossierMedecin(moderateur, enAttente.get(numero - 1));
+                return;
+            }
+        } catch (NumberFormatException erreur) {
+            // traité juste en dessous
+        }
+        vue.afficherMessage("Numéro invalide.");
+    }
+
+    private void traiterDossierMedecin(Moderateur moderateur, Medecin medecin) {
         List<String> documents = moderateur.consulterCertifications(medecin);
         vue.afficherDocumentsMedecin(medecin, documents, moderateur);
 
@@ -92,10 +131,10 @@ public class ModerateurController {
             sauvegarderDecisions(moderateur);
             vue.afficherMessage("Profil médecin validé (" + moderateur.getMentionVerification(medecin) + ").");
         } else if (decision.equals("2")) {
-            String motif = vue.demanderTexte("Motif du refus");
+            String motif = vue.demanderMotifRefus();
             moderateur.validerMedecin(medecin, false, motif);
             sauvegarderDecisions(moderateur);
-            vue.afficherMessage("Profil médecin refusé.");
+            vue.afficherMessage("Profil médecin refusé. Motif enregistré : " + moderateur.getMotifRefus(medecin));
         } else if (decision.equals("0")) {
             vue.afficherMessage("Action annulée.");
         } else {
