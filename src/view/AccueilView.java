@@ -11,6 +11,7 @@ import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
+import model.utilisateur.Moderateur;
 
 /** Vue console : affiche les messages et recueille les saisies. */
 public class AccueilView {
@@ -28,6 +29,7 @@ public class AccueilView {
         System.out.println("2. Se connecter");
         System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
+        System.out.println("5. Consulter les spécialités");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -50,6 +52,14 @@ public class AccueilView {
         return lireChoix();
     }
 
+    public void afficherCatalogueSpecialites(List<String> specialites) {
+        System.out.println();
+        System.out.println("=== Spécialités proposées ===");
+        for (String specialite : specialites) {
+            System.out.println("- " + specialite);
+        }
+    }
+
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
         System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km. Prochain créneau libre : %s%n",
                 medecin.getPrenom(), medecin.getNom(), distance, creneau);
@@ -66,6 +76,8 @@ public class AccueilView {
             System.out.println("Profil : médecin");
         } else if (utilisateur instanceof Pharmaceutique) {
             System.out.println("Profil : pharmaceutique");
+        } else if (utilisateur instanceof Moderateur) {
+            System.out.println("Profil : modérateur");
         } else {
             System.out.println("Profil : patient");
         }

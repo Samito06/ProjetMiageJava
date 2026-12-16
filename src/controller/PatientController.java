@@ -29,15 +29,17 @@ import view.RendezVousView;
 public class PatientController {
     private final PatientView vue;
     private final UtilisateurController utilisateurs;
+    private final MedecinController medecins;
     private final Paiement paiement;
     private final RendezVousStorage rendezVous;
     private final JsonStorage comptes;
     private final RendezVousController rendezVousController;
     private final RechercheMedecinController recherche;
 
-    public PatientController(PatientView vue, UtilisateurController utilisateurs) {
+    public PatientController(PatientView vue, UtilisateurController utilisateurs, MedecinController medecins) {
         this.vue = vue;
         this.utilisateurs = utilisateurs;
+        this.medecins = medecins;
         this.paiement = new PaiementSimule(); // aucun vrai paiement en phase 1
         // Les rendez-vous sont sauvegardés dans leur propre fichier ; les médecins sont lus dans le fichier des comptes
         this.rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
@@ -63,6 +65,8 @@ public class PatientController {
                     rendezVousController.consulterMedecinsParSpecialite();
                 } else if (choix.equalsIgnoreCase("f")) {   // US.P.S.3
                     recherche.consulterFiche();
+                } else if (choix.equalsIgnoreCase("p")) {   // US.P.S.1
+                    medecins.consulterMedecinsProches();
                 } else if (choix.equals("0")) {
                     vue.afficherMessage("Tu es déconnecté.");
                     continuer = false;

@@ -1,9 +1,11 @@
 # Classes Java generees par la compilation
 /out/
-/data/json/utilisateurs.json
-/data/json/utilisateurs.json.lock
-/data/json/comptes-*.tmp
+#/data/json/utilisateurs.json
+#/data/json/utilisateurs.json.lock
+#/data/json/comptes-*.tmp
 # Stock des pharmacies (donnees locales)
-/data/pharmacies/
+#/data/pharmacies/
 # Rendez-vous des patients (donnees locales)
-/data/rendezvous/
+#/data/rendezvous/
+# Decisions de moderation (donnees locales)
+#/data/moderation/

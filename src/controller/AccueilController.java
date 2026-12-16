@@ -3,6 +3,7 @@ package controller;
 import java.nio.file.Path;
 
 import model.utilisateur.Medecin;
+import model.utilisateur.Moderateur;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
@@ -16,11 +17,14 @@ public class AccueilController {
     private final AccueilView vue;
     private final UtilisateurController utilisateurs;
     private final MedecinController medecins;
+    private final ModerateurController moderateurs;
 
-    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins) {
+    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins,
+                             ModerateurController moderateurs) {
         this.vue = vue;
         this.utilisateurs = utilisateurs;
         this.medecins = medecins;
+        this.moderateurs = moderateurs;
     }
 
     public void demarrer() {
@@ -46,11 +50,14 @@ public class AccueilController {
                     // TODO US.P.S.4 : ouvrir le parcours de reservation.
                     vue.afficherMessage("Prise de rendez-vous : fonctionnalite a implementer.");
                     break;
+                case "5":
+                    medecins.consulterSpecialites();
+                    break;
                 case "0":
                     continuer = false;
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 a 4.");
+                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 5.");
                     break;
             }
         }
@@ -61,7 +68,7 @@ public class AccueilController {
     private boolean ouvrirEspacePersonnel(Utilisateur utilisateur) {
         // Un patient a son propre espace (US patient santé et santé+)
         if (utilisateur instanceof Patient) {
-            PatientController espacePatient = new PatientController(new PatientView(vue), utilisateurs);
+            PatientController espacePatient = new PatientController(new PatientView(vue), utilisateurs, medecins);
             espacePatient.ouvrirEspace((Patient) utilisateur);
             return true;
         }
@@ -71,6 +78,11 @@ public class AccueilController {
             new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks,
                     utilisateurs).demarrer();
             return false;
+        }
+        // Un modérateur a son propre espace (US.MR.1 et US.MR.2)
+        if (utilisateur instanceof Moderateur moderateur) {
+            moderateurs.ouvrirEspace(moderateur);
+            return true;
         }
         while (true) {
             String choix = vue.demanderChoixEspacePersonnel(utilisateur);

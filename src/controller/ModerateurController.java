@@ -1,0 +1,140 @@
+package controller;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import model.utilisateur.Medecin;
+import model.utilisateur.Moderateur;
+import persistence.JsonStorage;
+import persistence.ModerationStorage;
+import view.ModerateurView;
+
+/** Espace modérateur : gère US.MR.1 (vérification) et US.MR.2 (validation/refus). */
+public class ModerateurController {
+    private final ModerateurView vue;
+    private final JsonStorage stockage;
+    private final ModerationStorage stockageModeration;
+
+    public ModerateurController(ModerateurView vue, JsonStorage stockage, ModerationStorage stockageModeration) {
+        this.vue = vue;
+        this.stockage = stockage;
+        this.stockageModeration = stockageModeration;
+    }
+
+    public void ouvrirEspace(Moderateur moderateur) {
+        try {
+            stockageModeration.charger(moderateur);
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de charger les décisions enregistrées : " + erreur.getMessage());
+        }
+
+        boolean continuer = true;
+        while (continuer) {
+            try {
+                String choix = vue.demanderChoix(moderateur);
+                switch (choix) {
+                    case "1":
+                        verifierDocuments(moderateur);
+                        break;
+                    case "2":
+                        validerOuRefuserMedecin(moderateur);
+                        break;
+                    case "3":
+                        vue.afficherConfigurationCompte(moderateur);
+                        break;
+                    case "0":
+                        vue.afficherMessage("Tu es déconnecté.");
+                        continuer = false;
+                        break;
+                    default:
+                        vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
+                        break;
+                }
+            } catch (IllegalArgumentException erreur) {
+                vue.afficherMessage("Erreur : " + erreur.getMessage());
+            } catch (NoSuchElementException erreur) {
+                continuer = false;
+            }
+        }
+    }
+
+    // US.MR.1 : consulter et vérifier les diplômes et certifications d'un médecin
+    private void verifierDocuments(Moderateur moderateur) {
+        Medecin medecin = selectionnerMedecin(moderateur);
+        if (medecin == null) {
+            return;
+        }
+        List<String> documents = moderateur.consulterCertifications(medecin);
+        vue.afficherDocumentsMedecin(medecin, documents, moderateur);
+    }
+
+    // US.MR.2 : accepter ou refuser le profil d'un médecin après vérification
+    private void validerOuRefuserMedecin(Moderateur moderateur) {
+        Medecin medecin = selectionnerMedecin(moderateur);
+        if (medecin == null) {
+            return;
+        }
+        List<String> documents = moderateur.consulterCertifications(medecin);
+        vue.afficherDocumentsMedecin(medecin, documents, moderateur);
+
+        if (moderateur.estMedecinVerifie(medecin)) {
+            vue.afficherMessage("Ce médecin est déjà validé.");
+            return;
+        }
+
+        String decision = vue.demanderDecision();
+        if (decision.equals("1")) {
+            moderateur.validerMedecin(medecin, true, null);
+            sauvegarderDecisions(moderateur);
+            vue.afficherMessage("Profil médecin validé (" + moderateur.getMentionVerification(medecin) + ").");
+        } else if (decision.equals("2")) {
+            String motif = vue.demanderTexte("Motif du refus");
+            moderateur.validerMedecin(medecin, false, motif);
+            sauvegarderDecisions(moderateur);
+            vue.afficherMessage("Profil médecin refusé.");
+        } else if (decision.equals("0")) {
+            vue.afficherMessage("Action annulée.");
+        } else {
+            vue.afficherMessage("Choix invalide.");
+        }
+    }
+
+    private void sauvegarderDecisions(Moderateur moderateur) {
+        try {
+            stockageModeration.sauvegarder(moderateur);
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible d'enregistrer la décision : " + erreur.getMessage());
+        }
+    }
+
+    private Medecin selectionnerMedecin(Moderateur moderateur) {
+        List<Medecin> medecins;
+        try {
+            medecins = stockage.listerMedecins();
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de charger les médecins : " + erreur.getMessage());
+            return null;
+        }
+
+        if (medecins.isEmpty()) {
+            vue.afficherMessage("Aucun médecin inscrit pour le moment.");
+            return null;
+        }
+
+        vue.afficherListeMedecins(medecins, moderateur);
+        try {
+            int numero = Integer.parseInt(vue.demanderTexte("Numéro du médecin").strip());
+            if (numero == 0) {
+                return null;
+            }
+            if (numero >= 1 && numero <= medecins.size()) {
+                return medecins.get(numero - 1);
+            }
+        } catch (NumberFormatException erreur) {
+            // traité juste en dessous
+        }
+        vue.afficherMessage("Numéro invalide.");
+        return null;
+    }
+}

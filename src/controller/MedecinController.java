@@ -36,6 +36,10 @@ public class MedecinController {
     private record ResultatRecherche(Medecin medecin, double distance, Creneau creneau) {
     }
 
+    public void consulterSpecialites() {
+        vue.afficherCatalogueSpecialites(Specialite.listerLibelles());
+    }
+
     public void consulterMedecinsProches() {
         try {
             Position depart = demanderPosition("de recherche");
@@ -280,12 +284,8 @@ public class MedecinController {
             if (numero < 0) {
                 return;
             }
-            List<String> medicaments = new ArrayList<>();
-            String medicament = vue.demanderTexte("Médicament (vide pour terminer)").strip();
-            while (!medicament.isEmpty()) {
-                medicaments.add(medicament);
-                medicament = vue.demanderTexte("Médicament (vide pour terminer)").strip();
-            }
+            List<String> medicaments = saisirListe("Médicament");
+            List<String> analyses = saisirListe("Analyse à réaliser, ex. Glycémie"); // US.M.17
             Map<Medecin, String> specialistes = new LinkedHashMap<>();
             int choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
             while (choix >= 0) {
@@ -309,9 +309,10 @@ public class MedecinController {
                 choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
             }
             Ordonnance ordonnance = medecin.redigerOrdonnance(
-                    consultations.get(numero).getIdPatient(), medicaments, specialistes);
+                    consultations.get(numero).getIdPatient(), medicaments, analyses, specialistes);
             vue.afficherMessage("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
                     + " : médicaments " + ordonnance.getMedicaments()
+                    + ", analyses " + ordonnance.getAnalyses()
                     + ", spécialistes " + ordonnance.getSpecialistes() + ".");
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
@@ -320,6 +321,17 @@ public class MedecinController {
         } catch (NoSuchElementException erreur) {
             // Saisie interrompue : on revient au menu.
         }
+    }
+
+    // Saisit des éléments un par un jusqu'à une ligne vide.
+    private List<String> saisirListe(String libelle) {
+        List<String> elements = new ArrayList<>();
+        String saisie = vue.demanderTexte(libelle + " (vide pour terminer)").strip();
+        while (!saisie.isEmpty()) {
+            elements.add(saisie);
+            saisie = vue.demanderTexte(libelle + " (vide pour terminer)").strip();
+        }
+        return elements;
     }
 
     // US.M.06 : fournir un diplôme ou une certification à faire vérifier par la modération.

@@ -28,6 +28,7 @@ public class Ordonnance {
     private final List<String> medicaments = new ArrayList<>();
     private final List<String> medicamentsDelivres = new ArrayList<>();
     private final List<String> specialistes = new ArrayList<>();
+    private final List<String> analyses = new ArrayList<>();
 
     public Ordonnance(UUID idPatient) {
         if (idPatient == null) {
@@ -52,6 +53,17 @@ public class Ordonnance {
 
     public List<String> getSpecialistes() {
         return Collections.unmodifiableList(specialistes);
+    }
+
+    // US.M.17 : analyse médicale prescrite, ex. "Glycémie".
+    public void ajouterAnalyse(String type) {
+        if (!type.isBlank() && !analyses.contains(type.strip())) {
+            analyses.add(type.strip());
+        }
+    }
+
+    public List<String> getAnalyses() {
+        return Collections.unmodifiableList(analyses);
     }
 
     public UUID getIdPatient() {
