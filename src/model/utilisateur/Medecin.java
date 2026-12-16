@@ -4,8 +4,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import model.medical.Ordonnance;
 import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 
@@ -70,6 +72,29 @@ public class Medecin extends Utilisateur {
             }
         }
         specialite.ajouterDisponibilite(nouvelle);
+    }
+
+    // US.M.09 : ordonnance pour un patient, avec des médicaments et/ou des spécialistes à consulter.
+    // specialistes : chaque médecin à consulter, avec la spécialité pour laquelle on l'adresse.
+    public Ordonnance redigerOrdonnance(UUID idPatient, List<String> medicaments, Map<Medecin, String> specialistes) {
+        if (medicaments.isEmpty() && specialistes.isEmpty()) {
+            throw new IllegalArgumentException("L'ordonnance doit contenir un médicament ou un spécialiste.");
+        }
+        Ordonnance ordonnance = new Ordonnance(idPatient);
+        for (String medicament : medicaments) {
+            ordonnance.ajouterMedicament(medicament);
+        }
+        specialistes.forEach(ordonnance::ajouterSpecialiste);
+        return ordonnance;
+    }
+
+    public boolean exerce(String specialite) {
+        for (Specialite s : specialites) {
+            if (s.getLibelle().equals(specialite)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // US.M.03 : vrai si le créneau tient entièrement dans une disponibilité du médecin pour cette spécialité.

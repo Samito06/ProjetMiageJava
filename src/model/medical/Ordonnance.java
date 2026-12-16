@@ -1,10 +1,14 @@
 package model.medical;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+
+import model.utilisateur.Medecin;
 
 /**
  * Ordonnance numerique (voir UML).
@@ -18,13 +22,44 @@ public class Ordonnance {
     private static long dernierId = 0;
 
     private final long id;
+    // RGPD : seulement l'identifiant du patient, aucune autre donnée personnelle.
+    private final UUID idPatient;
+    private final LocalDate date = LocalDate.now();
     private final List<String> medicaments = new ArrayList<>();
     private final List<String> medicamentsDelivres = new ArrayList<>();
+    private final List<String> specialistes = new ArrayList<>();
 
-    public Ordonnance() {
+    public Ordonnance(UUID idPatient) {
+        if (idPatient == null) {
+            throw new IllegalArgumentException("Une ordonnance doit être associée à un patient.");
+        }
+        this.idPatient = idPatient;
         dernierId++;
         this.id = dernierId;
         ORDONNANCES.put(id, this);
+    }
+
+    // US.M.09 : médecin précis à consulter, ex. "Dr Martin Paul (Dermatologue)".
+    public void ajouterSpecialiste(Medecin medecin, String specialite) {
+        if (!medecin.exerce(specialite)) {
+            throw new IllegalArgumentException("Ce médecin n'exerce pas en " + specialite + ".");
+        }
+        String specialiste = "Dr " + medecin.getNom() + " " + medecin.getPrenom() + " (" + specialite + ")";
+        if (!specialistes.contains(specialiste)) {
+            specialistes.add(specialiste);
+        }
+    }
+
+    public List<String> getSpecialistes() {
+        return Collections.unmodifiableList(specialistes);
+    }
+
+    public UUID getIdPatient() {
+        return idPatient;
+    }
+
+    public LocalDate getDate() {
+        return date;
     }
 
     public static Ordonnance trouver(long id) {
