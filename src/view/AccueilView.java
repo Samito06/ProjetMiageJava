@@ -9,6 +9,7 @@ import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
+import model.utilisateur.Moderateur;
 
 /** Vue console : affiche les messages et recueille les saisies. */
 public class AccueilView {
@@ -56,6 +57,8 @@ public class AccueilView {
             System.out.println("Profil : médecin");
         } else if (utilisateur instanceof Pharmaceutique) {
             System.out.println("Profil : pharmaceutique");
+        } else if (utilisateur instanceof Moderateur) {
+            System.out.println("Profil : modérateur");
         } else {
             System.out.println("Profil : patient");
         }

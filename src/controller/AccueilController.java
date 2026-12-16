@@ -3,6 +3,7 @@ package controller;
 import java.nio.file.Path;
 
 import model.utilisateur.Medecin;
+import model.utilisateur.Moderateur;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
@@ -16,11 +17,14 @@ public class AccueilController {
     private final AccueilView vue;
     private final UtilisateurController utilisateurs;
     private final MedecinController medecins;
+    private final ModerateurController moderateurs;
 
-    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins) {
+    public AccueilController(AccueilView vue, UtilisateurController utilisateurs, MedecinController medecins,
+                             ModerateurController moderateurs) {
         this.vue = vue;
         this.utilisateurs = utilisateurs;
         this.medecins = medecins;
+        this.moderateurs = moderateurs;
     }
 
     public void demarrer() {
@@ -71,6 +75,11 @@ public class AccueilController {
             StockStorage stocks = new StockStorage(Path.of("data/pharmacies"));
             new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks).demarrer();
             return false;
+        }
+        // Un modérateur a son propre espace (US.MR.1 et US.MR.2)
+        if (utilisateur instanceof Moderateur moderateur) {
+            moderateurs.ouvrirEspace(moderateur);
+            return true;
         }
         while (true) {
             String choix = vue.demanderChoixEspacePersonnel(utilisateur);

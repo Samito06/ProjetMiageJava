@@ -7,3 +7,5 @@
 /data/pharmacies/
 # Rendez-vous des patients (donnees locales)
 /data/rendezvous/
+# Decisions de moderation (donnees locales)
+/data/moderation/
