@@ -66,6 +66,29 @@ public class JsonStorage {
         });
     }
 
+    public void enregistrerProfil(UUID id, String nom, String prenom, LocalDate naissance,
+                                  String email) throws IOException {
+        modifier(comptes -> {
+            int positionCompte = -1;
+            for (int i = 0; i < comptes.size(); i++) {
+                Matcher champs = lireChamps(comptes.get(i));
+                if (lireChaine(champs.group("id")).equals(id.toString())) {
+                    positionCompte = i;
+                } else if (email.equalsIgnoreCase(lireChaine(champs.group("email")))) {
+                    throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+                }
+            }
+            if (positionCompte == -1) {
+                throw new IOException("Le compte est introuvable.");
+            }
+
+            Matcher champs = lireChamps(comptes.get(positionCompte));
+            comptes.set(positionCompte, enregistrement(id.toString(), lireChaine(champs.group("type")),
+                    nom, prenom, naissance.toString(), email, lireChaine(champs.group("empreinteMotDePasse")),
+                    lireSpecialites(champs)));
+        });
+    }
+
     // US.M.01 : remplace les spécialités enregistrées du médecin par celles qu'il a actuellement.
     public void enregistrerSpecialites(Medecin medecin) throws IOException {
         String id = medecin.getId().toString();
@@ -209,11 +232,10 @@ public class JsonStorage {
                 utilisateur = new Patient(id, nom, prenom, naissance, email);
             } else if (type.equals("MEDECIN")) {
                 Medecin medecin = new Medecin(id, nom, prenom, naissance, email);
-                String specialites = lecteur.group("specialites");
+                List<String> specialites = lireSpecialites(lecteur);
                 if (specialites != null) {
-                    Matcher element = ELEMENT.matcher(specialites);
-                    while (element.find()) {
-                        medecin.ajouterSpecialite(Specialite.creer(lireChaine(element.group())));
+                    for (String libelle : specialites) {
+                        medecin.ajouterSpecialite(Specialite.creer(libelle));
                     }
                 }
                 utilisateur = medecin;
@@ -227,6 +249,19 @@ public class JsonStorage {
         } catch (IllegalArgumentException | DateTimeParseException erreur) {
             throw new IOException("Identifiant, date ou spécialité invalide dans le fichier des comptes.", erreur);
         }
+    }
+
+    private static List<String> lireSpecialites(Matcher compte) {
+        String specialites = compte.group("specialites");
+        if (specialites == null) {
+            return null;
+        }
+        List<String> libelles = new ArrayList<>();
+        Matcher element = ELEMENT.matcher(specialites);
+        while (element.find()) {
+            libelles.add(lireChaine(element.group()));
+        }
+        return libelles;
     }
 
     /** Écrit un compte sur une ligne. Sans spécialités (null), le champ est omis, comme pour un patient. */

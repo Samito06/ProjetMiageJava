@@ -15,11 +15,14 @@ public class PharmacieController {
     private final PharmacieView vue;
     private final Pharmaceutique pharmacie;
     private final StockStorage stockage;
+    private final UtilisateurController utilisateurs;
 
-    public PharmacieController(PharmacieView vue, Pharmaceutique pharmacie, StockStorage stockage) {
+    public PharmacieController(PharmacieView vue, Pharmaceutique pharmacie, StockStorage stockage,
+                               UtilisateurController utilisateurs) {
         this.vue = vue;
         this.pharmacie = pharmacie;
         this.stockage = stockage;
+        this.utilisateurs = utilisateurs;
         try {
             stockage.charger(pharmacie);          // on retrouve le stock du dernier lancement
         } catch (IOException erreur) {
@@ -42,10 +45,11 @@ public class PharmacieController {
                 case "2" -> vue.afficherStock(pharmacie.getStock(), pharmacie.getMedicamentsEnRupture());
                 case "3" -> consulterOrdonnance();
                 case "4" -> delivrer();
+                case "5" -> utilisateurs.ouvrirConfigurationCompte(pharmacie);
                 case "0" -> {
                     continuer = false;
                 }
-                default -> vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 4.");
+                default -> vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 5.");
             }
         }
     }

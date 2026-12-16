@@ -16,7 +16,7 @@ Le script compile les sources dans `out/`, puis lance l'application. Relancez-le
 
 Pour essayer l’inscription, utilisez une adresse fictive, une date au format `AAAA-MM-JJ` et un mot de passe d’au moins huit caractères. Les comptes sont sauvegardés dans `data/json/utilisateurs.json`, créé à la première inscription.
 
-Après connexion, ouvrez **Configuration du compte** pour consulter vos informations. L’option **Se déconnecter** ramène au menu public dans la même exécution.
+Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes informations personnelles**. Laissez un champ vide pour garder sa valeur. Si vous changez l’e-mail, utilisez la nouvelle adresse à la prochaine connexion.
 
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 

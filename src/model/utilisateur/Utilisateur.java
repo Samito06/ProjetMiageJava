@@ -16,10 +16,10 @@ public abstract class Utilisateur {
     }
 
     private final UUID id;
-    private final String nom;
-    private final String prenom;
-    private final LocalDate dateNaissance;
-    private final String email;
+    private String nom;
+    private String prenom;
+    private LocalDate dateNaissance;
+    private String email;
 
     protected Utilisateur(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         this.id = id;
@@ -36,16 +36,7 @@ public abstract class Utilisateur {
         prenom = prenom.strip();
         email = email.strip().toLowerCase(Locale.ROOT);
 
-        if (nom.isEmpty() || prenom.isEmpty()) {
-            throw new IllegalArgumentException("Le nom et le prénom sont obligatoires.");
-        }
-        if (!naissance.isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("La date de naissance doit être dans le passé.");
-        }
-        // Format de base : un texte, une arobase et un domaine avec un point.
-        if (!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-            throw new IllegalArgumentException("L’adresse e-mail est invalide.");
-        }
+        verifierProfil(nom, prenom, naissance, email);
         if (motDePasse.length < 8) {
             throw new IllegalArgumentException("Choisis un mot de passe d’au moins 8 caractères.");
         }
@@ -64,6 +55,34 @@ public abstract class Utilisateur {
 
         String empreinte = EmpreinteMotDePasse.calculer(motDePasse);
         stockage.ajouterCompte(compte, role.name(), empreinte);
+    }
+
+    public void modifierProfil(String nom, String prenom, LocalDate naissance, String email,
+                               JsonStorage stockage) throws IOException {
+        nom = nom.strip();
+        prenom = prenom.strip();
+        email = email.strip().toLowerCase(Locale.ROOT);
+        verifierProfil(nom, prenom, naissance, email);
+
+        // On met à jour l'objet connecté une fois la sauvegarde réussie.
+        stockage.enregistrerProfil(id, nom, prenom, naissance, email);
+        this.nom = nom;
+        this.prenom = prenom;
+        this.dateNaissance = naissance;
+        this.email = email;
+    }
+
+    private static void verifierProfil(String nom, String prenom, LocalDate naissance, String email) {
+        if (nom.isEmpty() || prenom.isEmpty()) {
+            throw new IllegalArgumentException("Le nom et le prénom sont obligatoires.");
+        }
+        if (!naissance.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("La date de naissance doit être dans le passé.");
+        }
+        // Format de base : un texte, une arobase et un domaine avec un point.
+        if (!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+            throw new IllegalArgumentException("L’adresse e-mail est invalide.");
+        }
     }
 
     public static Utilisateur seConnecter(String email, char[] motDePasse, JsonStorage stockage)
