@@ -112,6 +112,8 @@ public class AccueilController {
                 medecins.definirPositionCabinet(medecin);
             } else if (choix.equals("9") && utilisateur instanceof Medecin medecin) {
                 medecins.consulterResultatsAnalyses(medecin);
+            } else if (choix.equals("10") && utilisateur instanceof Medecin medecin) {
+                medecins.consulterAgenda(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

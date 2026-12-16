@@ -12,12 +12,14 @@ import java.util.UUID;
 import model.medical.Ordonnance;
 import model.rendezvous.Creneau;
 import model.rendezvous.RendezVous;
+import model.rendezvous.StatutRdv;
 import model.specialite.Specialite;
 
 public class Medecin extends Utilisateur {
     private final List<Specialite> specialites = new ArrayList<>();
     private final List<String> certifications = new ArrayList<>();
     private Position positionCabinet;
+    private String adresseCabinet;
 
     public Medecin(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         super(id, nom, prenom, dateNaissance, email);
@@ -29,6 +31,15 @@ public class Medecin extends Utilisateur {
 
     public void definirPositionCabinet(Position position) {
         positionCabinet = position;
+    }
+
+    public String getAdresseCabinet() {
+        return adresseCabinet;
+    }
+
+    // US.M.18 : adresse du cabinet montrée aux patients (vide ou null : aucune adresse).
+    public void renseignerAdresseCabinet(String adresse) {
+        adresseCabinet = adresse == null || adresse.isBlank() ? null : adresse.strip();
     }
 
     public Creneau premierCreneauLibre(List<RendezVous> rendezVous) {
@@ -141,6 +152,15 @@ public class Medecin extends Utilisateur {
         }
         specialistes.forEach(ordonnance::ajouterSpecialiste);
         return ordonnance;
+    }
+
+    // US.M.15 : mes rendez-vous à venir (hors annulés), du plus proche au plus lointain.
+    public List<RendezVous> consulterAgenda(List<RendezVous> rendezVous) {
+        return rendezVous.stream()
+                .filter(r -> getId().equals(r.getIdMedecin()) && r.getStatut() != StatutRdv.ANNULE
+                        && r.getCreneau().estAVenir())
+                .sorted(Comparator.comparing(r -> r.getCreneau().getDebut()))
+                .toList();
     }
 
     // US.M.10 : copie des résultats d'analyses de mes ordonnances.

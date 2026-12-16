@@ -48,8 +48,9 @@ public class AccueilView {
             System.out.println("5. Définir mes disponibilités");
             System.out.println("6. Définir mes honoraires");
             System.out.println("7. Rédiger une ordonnance");
-            System.out.println("8. Définir la position du cabinet");
+            System.out.println("8. Renseigner l'adresse et la position du cabinet");
             System.out.println("9. Mes résultats d'analyses");
+            System.out.println("10. Consulter mon agenda");
         }
         System.out.println("0. Quitter");
         return lireChoix();
@@ -64,14 +65,18 @@ public class AccueilView {
     }
 
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
-        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km. Prochain créneau libre : %s%n",
-                medecin.getPrenom(), medecin.getNom(), distance, creneau);
+        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km%s. Prochain créneau libre : %s%n", medecin.getPrenom(),
+                medecin.getNom(), distance, medecin.getAdresseCabinet() == null ? "" : " (" + medecin.getAdresseCabinet() + ")",
+                creneau);
     }
 
     public void afficherEnteteFicheMedecin(Medecin medecin) {
         System.out.println();
         System.out.println("=== Fiche médecin ===");
         System.out.println("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        if (medecin.getAdresseCabinet() != null) {
+            System.out.println("Cabinet : " + medecin.getAdresseCabinet());
+        }
         if (medecin.getSpecialites().isEmpty()) {
             System.out.println("Aucune spécialité renseignée.");
         }

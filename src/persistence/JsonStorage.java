@@ -49,6 +49,7 @@ public class JsonStorage {
             + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"honoraires\"\\s*:\\s*(?<honoraires>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"positionCabinet\"\\s*:\\s*(?<positionCabinet>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"adresseCabinet\"\\s*:\\s*(?<adresseCabinet>" + CHAINE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -306,6 +307,9 @@ public class JsonStorage {
                     medecin.definirPositionCabinet(new Position(
                             Double.parseDouble(coordonnees.get(0)), Double.parseDouble(coordonnees.get(1))));
                 }
+                if (lecteur.group("adresseCabinet") != null) {
+                    medecin.renseignerAdresseCabinet(lireChaine(lecteur.group("adresseCabinet")));
+                }
                 utilisateur = medecin;
             } else if (type.equals("PHARMACEUTIQUE")) {
                 utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
@@ -373,6 +377,9 @@ public class JsonStorage {
             if (position != null) {
                 json += ", \"positionCabinet\": " + ecrireListe(List.of(
                         Double.toString(position.latitude()), Double.toString(position.longitude())));
+            }
+            if (medecin.getAdresseCabinet() != null) {
+                json += ", \"adresseCabinet\": " + chaine(medecin.getAdresseCabinet());
             }
         }
         return json + "}";
