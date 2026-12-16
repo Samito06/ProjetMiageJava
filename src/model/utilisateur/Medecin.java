@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 
 public class Medecin extends Utilisateur {
@@ -53,18 +54,34 @@ public class Medecin extends Utilisateur {
         return Collections.unmodifiableList(certifications);
     }
 
-    // US.M.03 : horaires de disponibilité par spécialité, sans chevauchement entre deux spécialités.
-    public void ajouterDisponibilite(Specialite specialite, Disponibilite nouvelle) {
+    // US.M.03 : plage de disponibilité à venir pour une spécialité, sans chevauchement entre deux spécialités.
+    public void ajouterDisponibilite(Specialite specialite, Creneau nouvelle) {
         if (!specialites.contains(specialite)) {
             throw new IllegalArgumentException("Tu n'es pas référencé dans cette spécialité.");
         }
+        if (!nouvelle.estAVenir()) {
+            throw new IllegalArgumentException("La disponibilité doit être dans le futur.");
+        }
         for (Specialite s : specialites) {
-            for (Disponibilite d : s.getDisponibilites()) {
+            for (Creneau d : s.getDisponibilites()) {
                 if (d.chevauche(nouvelle)) {
                     throw new IllegalArgumentException("Chevauche " + d + " (" + s.getLibelle() + ").");
                 }
             }
         }
         specialite.ajouterDisponibilite(nouvelle);
+    }
+
+    // US.M.03 : vrai si le créneau tient entièrement dans une disponibilité du médecin pour cette spécialité.
+    public boolean estDisponible(String specialite, Creneau creneau) {
+        for (Specialite s : specialites) {
+            for (Creneau d : s.getDisponibilites()) {
+                if (s.getLibelle().equals(specialite) && !creneau.getDebut().isBefore(d.getDebut())
+                        && !creneau.getFin().isAfter(d.getFin())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

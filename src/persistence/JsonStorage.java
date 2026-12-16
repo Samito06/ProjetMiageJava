@@ -9,9 +9,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,8 +18,8 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
-import model.utilisateur.Disponibilite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
@@ -214,11 +213,14 @@ public class JsonStorage {
                 }
                 medecin.fournirCertifications(lireListe(lecteur.group("certifications")));
                 for (String horaire : lireListe(lecteur.group("disponibilites"))) {
-                    String[] p = horaire.split(";"); // spécialité;jour;début;fin
+                    String[] p = horaire.split(";"); // spécialité;début;fin
+                    if (p.length != 3) {
+                        continue; // ancien format (jour de la semaine) : ignoré
+                    }
+                    Creneau creneau = new Creneau(LocalDateTime.parse(p[1]), LocalDateTime.parse(p[2]));
                     for (Specialite specialite : medecin.getSpecialites()) {
-                        if (specialite.getLibelle().equals(p[0])) {
-                            medecin.ajouterDisponibilite(specialite, new Disponibilite(DayOfWeek.valueOf(p[1]),
-                                    LocalTime.parse(p[2]), LocalTime.parse(p[3])));
+                        if (specialite.getLibelle().equals(p[0]) && creneau.estAVenir()) {
+                            medecin.ajouterDisponibilite(specialite, creneau);
                         }
                     }
                 }
@@ -270,8 +272,8 @@ public class JsonStorage {
             List<String> disponibilites = new ArrayList<>();
             for (Specialite specialite : medecin.getSpecialites()) {
                 libelles.add(specialite.getLibelle());
-                for (Disponibilite d : specialite.getDisponibilites()) {
-                    disponibilites.add(String.join(";", specialite.getLibelle(), d.getJour().name(),
+                for (Creneau d : specialite.getDisponibilites()) {
+                    disponibilites.add(String.join(";", specialite.getLibelle(),
                             d.getDebut().toString(), d.getFin().toString()));
                 }
             }

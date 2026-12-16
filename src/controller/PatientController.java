@@ -258,7 +258,7 @@ public class PatientController {
     }
 
     // "1" -> lundi, ..., "7" -> dimanche
-    static DayOfWeek lireJour(String saisie) {
+    private DayOfWeek lireJour(String saisie) {
         int numero = lireNombre(saisie);
         if (numero < 1 || numero > 7) {
             throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");

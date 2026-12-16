@@ -1,12 +1,13 @@
 package controller;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
-import model.utilisateur.Disponibilite;
 import model.utilisateur.Medecin;
 import persistence.JsonStorage;
 import view.AccueilView;
@@ -129,10 +130,10 @@ public class MedecinController {
             return;
         }
         try {
-            Disponibilite disponibilite = new Disponibilite(
-                    PatientController.lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)")),
-                    PatientController.lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)")),
-                    PatientController.lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)")));
+            LocalDate jour = RendezVousController.lireDate(vue.demanderTexte("Date (JJ/MM/AAAA)"));
+            Creneau disponibilite = new Creneau(
+                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"))),
+                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"))));
             medecin.ajouterDisponibilite(specialites.get(numero), disponibilite);
             if (sauvegarder(medecin)) {
                 vue.afficherMessage("Disponibilité ajoutée : " + disponibilite + ".");
