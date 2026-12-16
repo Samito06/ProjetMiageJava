@@ -88,6 +88,8 @@ public class AccueilController {
                 medecins.definirDisponibilites(medecin);
             } else if (choix.equals("6") && utilisateur instanceof Medecin medecin) {
                 medecins.definirHonoraires(medecin);
+            } else if (choix.equals("7") && utilisateur instanceof Medecin medecin) {
+                medecins.redigerOrdonnance(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

@@ -88,7 +88,8 @@ class Medecin {
   + passerPremium(s : Specialite) : void
   + ajouterRendezVous(rdv : RendezVous) : void
   + consulterAgenda() : List<RendezVous>
-  + redigerOrdonnance(p : Patient, s : Specialite) : Ordonnance
+  + redigerOrdonnance(idPatient : UUID, medicaments : List<String>, specialistes : Map<Medecin, String>) : Ordonnance
+  + exerce(specialite : String) : boolean
   + recevoirPaiement(montant : double) : void
 }
 
@@ -204,6 +205,7 @@ Medecin "0..*" --> "1" PolitiqueAnnulation
 ' ================= Ordonnance =================
 ' US.M.09-13, US.M.17, US.MG.01, US.PH2-3, US.P.S+.7 (ordonnances + résultats)
 class Ordonnance {
+  - idPatient : UUID
   - date : LocalDate
   - specialitePrescripteur : Specialite
   - medicaments : List<String>
@@ -213,7 +215,8 @@ class Ordonnance {
   - resultatsAnalyses : List<String>
   - parcoursOrdonne : boolean
   + ajouterMedicament(nom : String) : boolean
-  + ajouterSpecialiste(libelle : String) : void
+  + ajouterSpecialiste(m : Medecin, specialite : String) : void
+  + getSpecialistes() : List<String>
   + ajouterAnalyse(type : String) : void
   + definirParcours(ordonne : boolean) : void
   + demanderPassageInfirmier(c : CabinetInfirmier) : void

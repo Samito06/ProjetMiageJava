@@ -28,7 +28,6 @@ public class PharmacieController {
         } catch (IOException erreur) {
             vue.afficherMessage("Impossible de charger le stock : " + erreur.getMessage());
         }
-        creerOrdonnanceDeDemo();
     }
 
     public void demarrer() {
@@ -126,14 +125,5 @@ public class PharmacieController {
             vue.afficherMessage(erreur.getMessage());
         }
         return null;
-    }
-
-    // DEMO : a retirer quand le medecin pourra rediger des ordonnances (US.M.09).
-    private void creerOrdonnanceDeDemo() {
-        if (Ordonnance.trouver(1) == null) {
-            Ordonnance demo = new Ordonnance();
-            demo.ajouterMedicament("Doliprane");
-            demo.ajouterMedicament("Kardegic");
-        }
     }
 }

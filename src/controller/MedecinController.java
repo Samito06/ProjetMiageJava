@@ -2,21 +2,29 @@ package controller;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
+import model.medical.Ordonnance;
 import model.rendezvous.Creneau;
+import model.rendezvous.RendezVous;
+import model.rendezvous.StatutRdv;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import persistence.JsonStorage;
+import persistence.RendezVousStorage;
 import view.AccueilView;
 
 /** Actions de l'espace médecin. */
 public class MedecinController {
     private final AccueilView vue;
     private final JsonStorage stockage;
+    private final RendezVousStorage rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
 
     public MedecinController(AccueilView vue, JsonStorage stockage) {
         this.vue = vue;
@@ -170,6 +178,67 @@ public class MedecinController {
             }
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
+    // US.M.09 : rédiger une ordonnance. RGPD : seulement pour un patient ayant eu rendez-vous avec ce médecin.
+    public void redigerOrdonnance(Medecin medecin) {
+        try {
+            List<RendezVous> consultations = new ArrayList<>();
+            List<String> libelles = new ArrayList<>();
+            for (RendezVous rdv : rendezVous.lirePourMedecin(medecin.getId())) {
+                if (rdv.getStatut() != StatutRdv.ANNULE) {
+                    consultations.add(rdv);
+                    libelles.add(rdv.getCreneau() + " - " + rdv.getMotif());
+                }
+            }
+            if (consultations.isEmpty()) {
+                vue.afficherMessage("Aucune consultation : vous ne pouvez rédiger que pour vos patients.");
+                return;
+            }
+            int numero = choisir("Consultation concernée", libelles);
+            if (numero < 0) {
+                return;
+            }
+            List<String> medicaments = new ArrayList<>();
+            String medicament = vue.demanderTexte("Médicament (vide pour terminer)").strip();
+            while (!medicament.isEmpty()) {
+                medicaments.add(medicament);
+                medicament = vue.demanderTexte("Médicament (vide pour terminer)").strip();
+            }
+            Map<Medecin, String> specialistes = new LinkedHashMap<>();
+            int choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
+            while (choix >= 0) {
+                String specialite = Specialite.listerLibelles().get(choix);
+                List<Medecin> candidats = new ArrayList<>();
+                List<String> noms = new ArrayList<>();
+                for (Medecin autre : stockage.listerMedecins()) {
+                    if (autre.exerce(specialite) && !autre.getId().equals(medecin.getId())) {
+                        candidats.add(autre);
+                        noms.add("Dr " + autre.getNom() + " " + autre.getPrenom());
+                    }
+                }
+                if (candidats.isEmpty()) {
+                    vue.afficherMessage("Aucun autre médecin en " + specialite + ".");
+                } else {
+                    int numeroMedecin = choisir("Médecin à consulter", noms);
+                    if (numeroMedecin >= 0) {
+                        specialistes.put(candidats.get(numeroMedecin), specialite);
+                    }
+                }
+                choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
+            }
+            Ordonnance ordonnance = medecin.redigerOrdonnance(
+                    consultations.get(numero).getIdPatient(), medicaments, specialistes);
+            vue.afficherMessage("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
+                    + " : médicaments " + ordonnance.getMedicaments()
+                    + ", spécialistes " + ordonnance.getSpecialistes() + ".");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de lire vos rendez-vous : " + erreur.getMessage());
         } catch (NoSuchElementException erreur) {
             // Saisie interrompue : on revient au menu.
         }
