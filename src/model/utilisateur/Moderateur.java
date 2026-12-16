@@ -3,6 +3,7 @@ package model.utilisateur;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,25 @@ public class Moderateur extends Utilisateur {
             throw new IllegalArgumentException("Le médecin ne peut pas être null.");
         }
         return medecin.getCertifications();
+    }
+
+    // US.MR.4 : consulter les dossiers médecins en attente de vérification, dans un ordre organisé.
+    public List<Medecin> consulterDossiersEnAttente(List<Medecin> medecins) {
+        if (medecins == null) {
+            throw new IllegalArgumentException("La liste des médecins ne peut pas être null.");
+        }
+        List<Medecin> enAttente = new ArrayList<>();
+        for (Medecin medecin : medecins) {
+            if (medecin != null && !statutsValidation.containsKey(medecin.getId())) {
+                enAttente.add(medecin);
+            }
+        }
+        // D'abord les dossiers ayant déjà fourni un document, puis ordre alphabétique (nom, prénom)
+        enAttente.sort(Comparator
+                .comparing((Medecin m) -> m.getCertifications().isEmpty())
+                .thenComparing(Medecin::getNom, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Medecin::getPrenom, String.CASE_INSENSITIVE_ORDER));
+        return enAttente;
     }
 
     // US.MR.2 : accepter ou refuser le profil d'un médecin après vérification.
