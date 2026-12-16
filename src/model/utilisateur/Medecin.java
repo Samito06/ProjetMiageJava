@@ -1,22 +1,65 @@
 package model.utilisateur;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import model.medical.Ordonnance;
 import model.rendezvous.Creneau;
+import model.rendezvous.RendezVous;
 import model.specialite.Specialite;
 
 public class Medecin extends Utilisateur {
     private final List<Specialite> specialites = new ArrayList<>();
     private final List<String> certifications = new ArrayList<>();
+    private Position positionCabinet;
 
     public Medecin(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         super(id, nom, prenom, dateNaissance, email);
+    }
+
+    public Position getPositionCabinet() {
+        return positionCabinet;
+    }
+
+    public void definirPositionCabinet(Position position) {
+        positionCabinet = position;
+    }
+
+    public Creneau premierCreneauLibre(List<RendezVous> rendezVous) {
+        List<RendezVous> rendezVousTries = new ArrayList<>();
+        for (RendezVous rdv : rendezVous) {
+            if (getId().equals(rdv.getIdMedecin())) {
+                rendezVousTries.add(rdv);
+            }
+        }
+        rendezVousTries.sort(Comparator.comparing(rdv -> rdv.getCreneau().getDebut()));
+        LocalDateTime maintenant = LocalDateTime.now();
+        Creneau premier = null;
+        for (Specialite specialite : specialites) {
+            for (Creneau disponibilite : specialite.getDisponibilites()) {
+                if (!disponibilite.getDebut().isAfter(maintenant)) {
+                    continue;
+                }
+                LocalDateTime debut = disponibilite.getDebut();
+                for (RendezVous rdv : rendezVousTries) {
+                    Creneau candidat = new Creneau(debut, debut.plusMinutes(Creneau.DUREE_CONSULTATION));
+                    if (rdv.occupe(candidat)) {
+                        debut = rdv.getCreneau().getFin();
+                    }
+                }
+                LocalDateTime fin = debut.plusMinutes(Creneau.DUREE_CONSULTATION);
+                if (!fin.isAfter(disponibilite.getFin()) && (premier == null || debut.isBefore(premier.getDebut()))) {
+                    premier = new Creneau(debut, fin);
+                }
+            }
+        }
+        return premier;
     }
 
     // US.M.01 : définir les spécialités pour lesquelles le médecin est référencé.

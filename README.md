@@ -20,6 +20,12 @@ Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes inform
 
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
+## Consulter les médecins à proximité
+
+Côté médecin, ajoutez une spécialité et une disponibilité à venir, puis choisissez **8. Définir la position du cabinet**. Saisissez les coordonnées en degrés décimaux, par exemple `48,8566` et `2,3522`.
+
+Depuis le menu public, choisissez **3. Consulter les médecins à proximité**. Saisissez une latitude, une longitude et un rayon en kilomètres. Les médecins ayant un créneau libre sont affichés du plus proche au plus éloigné, à vol d’oiseau.
+
 ## Ajouter une user story
 
 1. Compléter les objets et les règles dans `src/model/`.
