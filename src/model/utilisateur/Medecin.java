@@ -117,15 +117,19 @@ public class Medecin extends Utilisateur {
         specialite.ajouterDisponibilite(nouvelle);
     }
 
-    // US.M.09 : ordonnance pour un patient, avec des médicaments et/ou des spécialistes à consulter.
+    // US.M.09 et US.M.17 : ordonnance pour un patient, avec médicaments, analyses et/ou spécialistes à consulter.
     // specialistes : chaque médecin à consulter, avec la spécialité pour laquelle on l'adresse.
-    public Ordonnance redigerOrdonnance(UUID idPatient, List<String> medicaments, Map<Medecin, String> specialistes) {
-        if (medicaments.isEmpty() && specialistes.isEmpty()) {
-            throw new IllegalArgumentException("L'ordonnance doit contenir un médicament ou un spécialiste.");
+    public Ordonnance redigerOrdonnance(UUID idPatient, List<String> medicaments, List<String> analyses,
+                                        Map<Medecin, String> specialistes) {
+        if (medicaments.isEmpty() && analyses.isEmpty() && specialistes.isEmpty()) {
+            throw new IllegalArgumentException("L'ordonnance doit contenir un médicament, une analyse ou un spécialiste.");
         }
         Ordonnance ordonnance = new Ordonnance(idPatient);
         for (String medicament : medicaments) {
             ordonnance.ajouterMedicament(medicament);
+        }
+        for (String analyse : analyses) {
+            ordonnance.ajouterAnalyse(analyse);
         }
         specialistes.forEach(ordonnance::ajouterSpecialiste);
         return ordonnance;
