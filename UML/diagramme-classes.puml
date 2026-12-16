@@ -88,7 +88,7 @@ class Medecin {
   + passerPremium(s : Specialite) : void
   + ajouterRendezVous(rdv : RendezVous) : void
   + consulterAgenda() : List<RendezVous>
-  + redigerOrdonnance(idPatient : UUID, medicaments : List<String>, specialistes : Map<Medecin, String>) : Ordonnance
+  + redigerOrdonnance(idPatient : UUID, medicaments : List<String>, analyses : List<String>, specialistes : Map<Medecin, String>) : Ordonnance
   + exerce(specialite : String) : boolean
   + recevoirPaiement(montant : double) : void
 }
@@ -218,6 +218,7 @@ class Ordonnance {
   + ajouterSpecialiste(m : Medecin, specialite : String) : void
   + getSpecialistes() : List<String>
   + ajouterAnalyse(type : String) : void
+  + getAnalyses() : List<String>
   + definirParcours(ordonne : boolean) : void
   + demanderPassageInfirmier(c : CabinetInfirmier) : void
 }
