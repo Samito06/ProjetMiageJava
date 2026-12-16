@@ -32,7 +32,8 @@ public class PharmacieController {
         }
     }
 
-    public void demarrer() {
+    // Renvoie true pour revenir au menu public après une suppression.
+    public boolean demarrer() {
         boolean continuer = true;
         while (continuer) {
             String choix;
@@ -46,13 +47,18 @@ public class PharmacieController {
                 case "2" -> vue.afficherStock(pharmacie.getStock(), pharmacie.getMedicamentsEnRupture());
                 case "3" -> consulterOrdonnance();
                 case "4" -> delivrer();
-                case "5" -> utilisateurs.ouvrirConfigurationCompte(pharmacie);
+                case "5" -> {
+                    if (utilisateurs.ouvrirConfigurationCompte(pharmacie)) {
+                        return true;
+                    }
+                }
                 case "0" -> {
                     continuer = false;
                 }
                 default -> vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 5.");
             }
         }
+        return false;
     }
 
     // US.PH1

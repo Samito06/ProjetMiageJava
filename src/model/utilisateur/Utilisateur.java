@@ -75,6 +75,15 @@ public abstract class Utilisateur {
         this.email = email;
     }
 
+    public void supprimerCompte(char[] motDePasse, JsonStorage stockage) throws IOException {
+        CompteEnregistre compte = stockage.chercherCompte(email);
+        if (compte == null || !id.equals(compte.utilisateur().getId())
+                || !EmpreinteMotDePasse.verifier(motDePasse, compte.empreinte())) {
+            throw new IllegalArgumentException("La suppression a été refusée. Vérifie ton mot de passe.");
+        }
+        stockage.supprimerCompte(id, compte.empreinte());
+    }
+
     private static void verifierProfil(String nom, String prenom, LocalDate naissance, String email) {
         if (nom.isEmpty() || prenom.isEmpty()) {
             throw new IllegalArgumentException("Le nom et le prénom sont obligatoires.");

@@ -30,7 +30,8 @@ public class AccueilView {
         System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("5. Consulter les spécialités");
-        System.out.println("6. Espace laboratoire d'analyses (dépôt de résultats)");
+        System.out.println("6. Consulter la fiche d'un médecin");
+        System.out.println("7. Espace laboratoire d'analyses (dépôt de résultats)");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -47,8 +48,9 @@ public class AccueilView {
             System.out.println("5. Définir mes disponibilités");
             System.out.println("6. Définir mes honoraires");
             System.out.println("7. Rédiger une ordonnance");
-            System.out.println("8. Définir la position du cabinet");
+            System.out.println("8. Renseigner l'adresse et la position du cabinet");
             System.out.println("9. Mes résultats d'analyses");
+            System.out.println("10. Consulter mon agenda");
         }
         System.out.println("0. Quitter");
         return lireChoix();
@@ -63,8 +65,35 @@ public class AccueilView {
     }
 
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
-        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km. Prochain créneau libre : %s%n",
-                medecin.getPrenom(), medecin.getNom(), distance, creneau);
+        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km%s. Prochain créneau libre : %s%n", medecin.getPrenom(),
+                medecin.getNom(), distance, medecin.getAdresseCabinet() == null ? "" : " (" + medecin.getAdresseCabinet() + ")",
+                creneau);
+    }
+
+    public void afficherEnteteFicheMedecin(Medecin medecin) {
+        System.out.println();
+        System.out.println("=== Fiche médecin ===");
+        System.out.println("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        if (medecin.getAdresseCabinet() != null) {
+            System.out.println("Cabinet : " + medecin.getAdresseCabinet());
+        }
+        if (medecin.getSpecialites().isEmpty()) {
+            System.out.println("Aucune spécialité renseignée.");
+        }
+    }
+
+    public void afficherSpecialiteFiche(Specialite specialite, Creneau prochain) {
+        System.out.println("- " + specialite.getLibelle());
+        String honoraires = "non renseignés";
+        if (specialite.getHonoraires() != null) {
+            honoraires = specialite.getHonoraires().toPlainString() + " €";
+        }
+        System.out.println("  Honoraires : " + honoraires);
+        if (prochain == null) {
+            System.out.println("  Aucun créneau libre à venir.");
+        } else {
+            System.out.println("  Prochain créneau libre : " + prochain);
+        }
     }
 
     public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {
@@ -84,8 +113,16 @@ public class AccueilView {
             System.out.println("Profil : patient");
         }
         System.out.println("1. Modifier mes informations personnelles");
+        System.out.println("2. Supprimer mon compte et demander l’effacement de mes données");
         System.out.println("0. Retour");
         return lireChoix();
+    }
+
+    public boolean confirmerSuppressionCompte() {
+        System.out.println("La suppression du compte est définitive et ferme ta session.");
+        System.out.println("Les données associées feront l’objet d’une demande d’effacement à traiter.");
+        return demanderTexte("Tape SUPPRIMER pour confirmer, ou appuie sur Entrée pour annuler")
+                .strip().equals("SUPPRIMER");
     }
 
     // US.M.01

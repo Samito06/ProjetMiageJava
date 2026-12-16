@@ -42,6 +42,35 @@ public class MedecinController {
         vue.afficherCatalogueSpecialites(Specialite.listerLibelles());
     }
 
+    public void consulterFicheMedecin() {
+        try {
+            List<Medecin> medecins = stockage.listerMedecins();
+            if (medecins.isEmpty()) {
+                vue.afficherMessage("Aucun médecin inscrit.");
+                return;
+            }
+
+            List<String> noms = new ArrayList<>();
+            for (Medecin medecin : medecins) {
+                noms.add("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+            }
+            int numero = choisir("Médecins inscrits", noms);
+            if (numero < 0) {
+                return;
+            }
+
+            Medecin medecin = medecins.get(numero);
+            List<RendezVous> rendezVousMedecin = rendezVous.lirePourMedecin(medecin.getId());
+            vue.afficherEnteteFicheMedecin(medecin);
+            for (Specialite specialite : medecin.getSpecialites()) {
+                Creneau prochain = medecin.premierCreneauLibre(rendezVousMedecin, specialite);
+                vue.afficherSpecialiteFiche(specialite, prochain);
+            }
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de consulter la fiche du médecin : " + erreur.getMessage());
+        }
+    }
+
     public void consulterMedecinsProches() {
         try {
             Position depart = demanderPosition("de recherche");
@@ -85,13 +114,20 @@ public class MedecinController {
 
     public void definirPositionCabinet(Medecin medecin) {
         try {
+            String adresse = vue.demanderTexte("Adresse du cabinet"); // US.M.18
+            if (adresse.isBlank()) {
+                throw new IllegalArgumentException("L'adresse du cabinet est obligatoire.");
+            }
             Position nouvellePosition = demanderPosition("du cabinet");
             Position anciennePosition = medecin.getPositionCabinet();
+            String ancienneAdresse = medecin.getAdresseCabinet();
             medecin.definirPositionCabinet(nouvellePosition);
+            medecin.renseignerAdresseCabinet(adresse);
             if (sauvegarder(medecin)) {
-                vue.afficherMessage("Position du cabinet enregistrée.");
+                vue.afficherMessage("Adresse et position du cabinet enregistrées.");
             } else {
                 medecin.definirPositionCabinet(anciennePosition);
+                medecin.renseignerAdresseCabinet(ancienneAdresse);
             }
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
@@ -323,6 +359,31 @@ public class MedecinController {
             vue.afficherMessage("Impossible de lire vos rendez-vous ou d'enregistrer l'ordonnance : " + erreur.getMessage());
         } catch (NoSuchElementException erreur) {
             // Saisie interrompue : on revient au menu.
+        }
+    }
+
+    // US.M.15 : agenda (rendez-vous à venir) et planning (disponibilités à venir).
+    public void consulterAgenda(Medecin medecin) {
+        try {
+            vue.afficherMessage("=== Mes rendez-vous à venir ===");
+            List<RendezVous> agenda = medecin.consulterAgenda(rendezVous.lirePourMedecin(medecin.getId()));
+            if (agenda.isEmpty()) {
+                vue.afficherMessage("Aucun rendez-vous.");
+            }
+            for (RendezVous rdv : agenda) { // US.M.16 : motif de consultation renseigné par le patient
+                vue.afficherMessage("- " + rdv.getCreneau() + " - " + rdv.getSpecialite() + " - " + rdv.getMotif()
+                        + " - " + rdv.getStatut());
+            }
+            vue.afficherMessage("=== Mon planning (disponibilités) ===");
+            for (Specialite specialite : medecin.getSpecialites()) {
+                for (Creneau disponibilite : specialite.getDisponibilites()) {
+                    if (disponibilite.estAVenir()) {
+                        vue.afficherMessage("- " + disponibilite + " - " + specialite.getLibelle());
+                    }
+                }
+            }
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de lire vos rendez-vous : " + erreur.getMessage());
         }
     }
 

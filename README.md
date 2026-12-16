@@ -18,6 +18,8 @@ Pour essayer l’inscription, utilisez une adresse fictive, une date au format `
 
 Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes informations personnelles**. Laissez un champ vide pour garder sa valeur. Si vous changez l’e-mail, utilisez la nouvelle adresse à la prochaine connexion.
 
+Dans **Configuration du compte**, l’option **2** supprime le compte après confirmation et vérification du mot de passe. Elle enregistre une demande à traiter dans `data/json/demandes-effacement/` pour les données associées, puis ramène au menu public.
+
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
 ## Consulter les médecins à proximité
@@ -27,6 +29,8 @@ Côté médecin, ajoutez une spécialité et une disponibilité à venir, puis c
 Depuis le menu public, choisissez **3. Consulter les médecins à proximité**. Saisissez une latitude, une longitude et un rayon en kilomètres. Les médecins ayant un créneau libre sont affichés du plus proche au plus éloigné, à vol d’oiseau.
 
 L’espace patient propose la même recherche avec **p**, et la recherche par spécialité avec **m**. Depuis le menu public, **5. Consulter les spécialités** affiche le catalogue de la plateforme.
+
+L’option publique **6. Consulter la fiche d’un médecin** affiche ses spécialités, ses honoraires et le prochain créneau libre par spécialité.
 
 ## Ajouter une user story
 

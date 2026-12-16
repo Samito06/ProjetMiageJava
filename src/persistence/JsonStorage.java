@@ -49,6 +49,7 @@ public class JsonStorage {
             + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"honoraires\"\\s*:\\s*(?<honoraires>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"positionCabinet\"\\s*:\\s*(?<positionCabinet>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"adresseCabinet\"\\s*:\\s*(?<adresseCabinet>" + CHAINE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -73,6 +74,32 @@ public class JsonStorage {
             comptes.add(enregistrement(compte.getId().toString(), type, compte.getNom(), compte.getPrenom(),
                     compte.getDateNaissance().toString(), compte.getEmail(), empreinte, medecin));
         });
+    }
+
+    public void supprimerCompte(UUID id, String empreinteVerifiee) throws IOException {
+        modifier(comptes -> {
+            for (int i = 0; i < comptes.size(); i++) {
+                Matcher champs = lireChamps(comptes.get(i));
+                if (lireChaine(champs.group("id")).equals(id.toString())) {
+                    if (!empreinteVerifiee.equals(lireChaine(champs.group("empreinteMotDePasse")))) {
+                        throw new IOException("Le mot de passe a changé. Réessaie.");
+                    }
+                    enregistrerDemandeEffacement(id);
+                    comptes.remove(i);
+                    return;
+                }
+            }
+            throw new IOException("Le compte est introuvable.");
+        });
+    }
+
+    private void enregistrerDemandeEffacement(UUID id) throws IOException {
+        Path demande = fichier.getParent().resolve("demandes-effacement").resolve(id + ".json");
+        if (!Files.exists(demande)) {
+            String contenu = "{\"idCompte\": " + chaine(id.toString())
+                    + ", \"dateDemande\": " + chaine(LocalDate.now().toString()) + "}\n";
+            ecrireAtomiquement(demande, contenu);
+        }
     }
 
     public void enregistrerProfil(UUID id, String nom, String prenom, LocalDate naissance,
@@ -135,15 +162,21 @@ public class JsonStorage {
             List<String> comptes = decouper(lireComptes());
             modification.appliquer(comptes);
 
-            Path temporaire = Files.createTempFile(dossier, "comptes-", ".tmp");
-            try {
-                Files.writeString(temporaire, "[\n  " + String.join(",\n  ", comptes) + "\n]\n");
-                Files.move(temporaire, fichier, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(temporaire);
-            }
+            ecrireAtomiquement(fichier, "[\n  " + String.join(",\n  ", comptes) + "\n]\n");
         } catch (OverlappingFileLockException erreur) {
             throw new IOException("Le fichier des comptes est déjà en cours de modification.", erreur);
+        }
+    }
+
+    private static void ecrireAtomiquement(Path destination, String contenu) throws IOException {
+        Path dossier = destination.getParent();
+        Files.createDirectories(dossier);
+        Path temporaire = Files.createTempFile(dossier, "comptes-", ".tmp");
+        try {
+            Files.writeString(temporaire, contenu);
+            Files.move(temporaire, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporaire);
         }
     }
 
@@ -274,6 +307,9 @@ public class JsonStorage {
                     medecin.definirPositionCabinet(new Position(
                             Double.parseDouble(coordonnees.get(0)), Double.parseDouble(coordonnees.get(1))));
                 }
+                if (lecteur.group("adresseCabinet") != null) {
+                    medecin.renseignerAdresseCabinet(lireChaine(lecteur.group("adresseCabinet")));
+                }
                 utilisateur = medecin;
             } else if (type.equals("PHARMACEUTIQUE")) {
                 utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
@@ -341,6 +377,9 @@ public class JsonStorage {
             if (position != null) {
                 json += ", \"positionCabinet\": " + ecrireListe(List.of(
                         Double.toString(position.latitude()), Double.toString(position.longitude())));
+            }
+            if (medecin.getAdresseCabinet() != null) {
+                json += ", \"adresseCabinet\": " + chaine(medecin.getAdresseCabinet());
             }
         }
         return json + "}";
