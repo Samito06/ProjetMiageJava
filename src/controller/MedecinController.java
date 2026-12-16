@@ -19,6 +19,7 @@ import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Position;
 import persistence.JsonStorage;
+import persistence.OrdonnanceStorage;
 import persistence.RendezVousStorage;
 import view.AccueilView;
 
@@ -27,6 +28,7 @@ public class MedecinController {
     private final AccueilView vue;
     private final JsonStorage stockage;
     private final RendezVousStorage rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
+    private final OrdonnanceStorage ordonnances = new OrdonnanceStorage(Path.of("data/json/ordonnances.json"));
 
     public MedecinController(AccueilView vue, JsonStorage stockage) {
         this.vue = vue;
@@ -310,6 +312,7 @@ public class MedecinController {
             }
             Ordonnance ordonnance = medecin.redigerOrdonnance(
                     consultations.get(numero).getIdPatient(), medicaments, analyses, specialistes);
+            ordonnances.sauvegarder();
             vue.afficherMessage("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
                     + " : médicaments " + ordonnance.getMedicaments()
                     + ", analyses " + ordonnance.getAnalyses()
@@ -317,7 +320,7 @@ public class MedecinController {
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         } catch (IOException erreur) {
-            vue.afficherMessage("Impossible de lire vos rendez-vous : " + erreur.getMessage());
+            vue.afficherMessage("Impossible de lire vos rendez-vous ou d'enregistrer l'ordonnance : " + erreur.getMessage());
         } catch (NoSuchElementException erreur) {
             // Saisie interrompue : on revient au menu.
         }

@@ -1,3 +1,4 @@
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Scanner;
 
@@ -7,6 +8,7 @@ import controller.ModerateurController;
 import controller.UtilisateurController;
 import persistence.JsonStorage;
 import persistence.ModerationStorage;
+import persistence.OrdonnanceStorage;
 import view.AccueilView;
 import view.ModerateurView;
 
@@ -16,6 +18,11 @@ public class Main {
         // On cree les composants puis on confie le deroulement au controleur.
         try (Scanner clavier = new Scanner(System.in)) {
             AccueilView vue = new AccueilView(clavier);
+            try {
+                new OrdonnanceStorage(Path.of("data/json/ordonnances.json")).charger();
+            } catch (IOException | RuntimeException erreur) {
+                vue.afficherMessage("Impossible de charger les ordonnances : " + erreur.getMessage());
+            }
             JsonStorage stockage = new JsonStorage(Path.of("data/json/utilisateurs.json"));
             UtilisateurController utilisateurs = new UtilisateurController(vue, stockage);
             MedecinController medecins = new MedecinController(vue, stockage);

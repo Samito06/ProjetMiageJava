@@ -17,27 +17,47 @@ import model.utilisateur.Medecin;
  * analyses, resultats, parcours (US.M.09, US.M.17, US.MG.01).
  */
 public class Ordonnance {
-    // Toutes les ordonnances creees, retrouvables par leur id (en attendant la sauvegarde JSON).
+    // Toutes les ordonnances, retrouvables par leur id (sauvegardées par OrdonnanceStorage).
     private static final Map<Long, Ordonnance> ORDONNANCES = new HashMap<>();
     private static long dernierId = 0;
 
     private final long id;
     // RGPD : seulement l'identifiant du patient, aucune autre donnée personnelle.
     private final UUID idPatient;
-    private final LocalDate date = LocalDate.now();
+    private final LocalDate date;
     private final List<String> medicaments = new ArrayList<>();
     private final List<String> medicamentsDelivres = new ArrayList<>();
     private final List<String> specialistes = new ArrayList<>();
     private final List<String> analyses = new ArrayList<>();
 
     public Ordonnance(UUID idPatient) {
+        this(dernierId + 1, idPatient, LocalDate.now());
+    }
+
+    private Ordonnance(long id, UUID idPatient, LocalDate date) {
         if (idPatient == null) {
             throw new IllegalArgumentException("Une ordonnance doit être associée à un patient.");
         }
+        this.id = id;
         this.idPatient = idPatient;
-        dernierId++;
-        this.id = dernierId;
+        this.date = date;
+        dernierId = Math.max(dernierId, id);
         ORDONNANCES.put(id, this);
+    }
+
+    // Recrée une ordonnance lue dans le fichier de sauvegarde.
+    public static Ordonnance restaurer(long id, UUID idPatient, LocalDate date, List<String> medicaments,
+                                       List<String> delivres, List<String> analyses, List<String> specialistes) {
+        Ordonnance ordonnance = new Ordonnance(id, idPatient, date);
+        medicaments.forEach(ordonnance::ajouterMedicament);
+        delivres.forEach(ordonnance::marquerDelivre);
+        analyses.forEach(ordonnance::ajouterAnalyse);
+        ordonnance.specialistes.addAll(specialistes);
+        return ordonnance;
+    }
+
+    public static List<Ordonnance> toutes() {
+        return List.copyOf(ORDONNANCES.values());
     }
 
     // US.M.09 : médecin précis à consulter, ex. "Dr Martin Paul (Dermatologue)".
