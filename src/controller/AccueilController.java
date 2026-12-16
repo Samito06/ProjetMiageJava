@@ -85,6 +85,8 @@ public class AccueilController {
                 medecins.fournirCertification(medecin);
             } else if (choix.equals("5") && utilisateur instanceof Medecin medecin) {
                 medecins.definirDisponibilites(medecin);
+            } else if (choix.equals("6") && utilisateur instanceof Medecin medecin) {
+                medecins.definirHonoraires(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

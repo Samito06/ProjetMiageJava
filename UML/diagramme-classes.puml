@@ -120,7 +120,7 @@ Patient <|-- PatientSantePlus
 class Specialite {
   - libelle : String
   - actif : boolean
-  - honoraires : double
+  - honoraires : BigDecimal
   - premium : boolean
   - disponibilites : List<Creneau>
   - {static} libellesDisponibles : List<String>
@@ -128,7 +128,8 @@ class Specialite {
   + {static} listerLibelles() : List<String>
   + {static} creer(libelle : String) : Specialite
   + setActif(actif : boolean) : void
-  + definirHonoraires(montant : double) : void
+  + definirHonoraires(montant : BigDecimal) : void
+  + getHonoraires() : BigDecimal
   + ajouterDisponibilite(c : Creneau) : void
   + getDisponibilites() : List<Creneau>
   + capaciteParCreneau() : int

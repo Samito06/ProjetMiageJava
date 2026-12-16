@@ -1,6 +1,7 @@
 package controller;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -137,6 +138,35 @@ public class MedecinController {
             medecin.ajouterDisponibilite(specialites.get(numero), disponibilite);
             if (sauvegarder(medecin)) {
                 vue.afficherMessage("Disponibilité ajoutée : " + disponibilite + ".");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
+    // US.M.04 : définir les honoraires d'une de ses spécialités.
+    public void definirHonoraires(Medecin medecin) {
+        List<Specialite> specialites = medecin.getSpecialites();
+        List<String> libelles = new ArrayList<>();
+        for (Specialite specialite : specialites) {
+            BigDecimal honoraires = specialite.getHonoraires();
+            libelles.add(specialite.getLibelle() + " : " + (honoraires == null ? "non définis" : honoraires + " €"));
+        }
+        if (libelles.isEmpty()) {
+            vue.afficherMessage("Ajoutez d'abord une spécialité.");
+            return;
+        }
+        int numero = choisir("Spécialité et honoraires actuels", libelles);
+        if (numero < 0) {
+            return;
+        }
+        try {
+            BigDecimal montant = PatientController.lireMontant(vue.demanderTexte("Honoraires de la consultation (€)"));
+            specialites.get(numero).definirHonoraires(montant);
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Honoraires enregistrés : " + montant + " €.");
             }
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());

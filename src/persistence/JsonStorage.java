@@ -1,6 +1,7 @@
 package persistence;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -44,6 +45,7 @@ public class JsonStorage {
             + "(?:,\\s*\"specialites\"\\s*:\\s*(?<specialites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"certifications\"\\s*:\\s*(?<certifications>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"honoraires\"\\s*:\\s*(?<honoraires>" + LISTE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -224,6 +226,14 @@ public class JsonStorage {
                         }
                     }
                 }
+                for (String tarif : lireListe(lecteur.group("honoraires"))) {
+                    String[] p = tarif.split(";"); // spécialité;montant
+                    for (Specialite specialite : medecin.getSpecialites()) {
+                        if (specialite.getLibelle().equals(p[0])) {
+                            specialite.definirHonoraires(new BigDecimal(p[1]));
+                        }
+                    }
+                }
                 utilisateur = medecin;
             } else if (type.equals("PHARMACEUTIQUE")) {
                 utilisateur = new Pharmaceutique(id, nom, prenom, naissance, email);
@@ -270,8 +280,12 @@ public class JsonStorage {
         if (medecin != null) {
             List<String> libelles = new ArrayList<>();
             List<String> disponibilites = new ArrayList<>();
+            List<String> honoraires = new ArrayList<>();
             for (Specialite specialite : medecin.getSpecialites()) {
                 libelles.add(specialite.getLibelle());
+                if (specialite.getHonoraires() != null) {
+                    honoraires.add(specialite.getLibelle() + ";" + specialite.getHonoraires().toPlainString());
+                }
                 for (Creneau d : specialite.getDisponibilites()) {
                     disponibilites.add(String.join(";", specialite.getLibelle(),
                             d.getDebut().toString(), d.getFin().toString()));
@@ -279,7 +293,8 @@ public class JsonStorage {
             }
             json += ", \"specialites\": " + ecrireListe(libelles)
                     + ", \"certifications\": " + ecrireListe(medecin.getCertifications())
-                    + ", \"disponibilites\": " + ecrireListe(disponibilites);
+                    + ", \"disponibilites\": " + ecrireListe(disponibilites)
+                    + ", \"honoraires\": " + ecrireListe(honoraires);
         }
         return json + "}";
     }
