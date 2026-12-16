@@ -72,6 +72,34 @@ public class JsonStorage {
         });
     }
 
+    public void enregistrerProfil(UUID id, String nom, String prenom, LocalDate naissance,
+                                  String email) throws IOException {
+        modifier(comptes -> {
+            int positionCompte = -1;
+            for (int i = 0; i < comptes.size(); i++) {
+                Matcher champs = lireChamps(comptes.get(i));
+                if (lireChaine(champs.group("id")).equals(id.toString())) {
+                    positionCompte = i;
+                } else if (email.equalsIgnoreCase(lireChaine(champs.group("email")))) {
+                    throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
+                }
+            }
+            if (positionCompte == -1) {
+                throw new IOException("Le compte est introuvable.");
+            }
+
+            String compte = comptes.get(positionCompte);
+            Matcher champs = lireChamps(compte);
+            StringBuilder profil = new StringBuilder(compte);
+            // Partir de la fin conserve les positions des champs précédents.
+            profil.replace(champs.start("email"), champs.end("email"), chaine(email));
+            profil.replace(champs.start("dateNaissance"), champs.end("dateNaissance"), chaine(naissance.toString()));
+            profil.replace(champs.start("prenom"), champs.end("prenom"), chaine(prenom));
+            profil.replace(champs.start("nom"), champs.end("nom"), chaine(nom));
+            comptes.set(positionCompte, profil.toString());
+        });
+    }
+
     // US.M.01, US.M.03, US.M.06 : réécrit les spécialités, disponibilités et certifications du médecin.
     public void enregistrerMedecin(Medecin medecin) throws IOException {
         String id = medecin.getId().toString();
