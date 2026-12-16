@@ -27,6 +27,9 @@ import view.RendezVousView;
 
 /** Espace patient : reçoit les choix du patient et appelle le modèle. */
 public class PatientController {
+    // US.P.S+.9 : jusqu'à 30 €, la consultation est remboursée. Au-dessus, c'est un dépassement d'honoraires.
+    private static final BigDecimal TARIF_BASE = new BigDecimal("30");
+
     private final PatientView vue;
     private final UtilisateurController utilisateurs;
     private final MedecinController medecins;
@@ -136,7 +139,7 @@ public class PatientController {
             case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
                 utilisateurs.ouvrirConfigurationCompte(patient);
                 return patient;
-            case "8": // US.P.S+.7 : mes documents (factures et ordonnances)
+            case "8": // US.P.S+.7 : mes documents (factures, ordonnances et analyses)
                 vue.afficherDocuments(patient, chercherOrdonnances(patient));
                 return patient;
             case "9": // US.P.S+.4 : recherche avancée
@@ -158,9 +161,8 @@ public class PatientController {
     }
 
     // ===== US.P.S+.9 : paiement automatique =====
-    // Le patient choisit un de ses rendez-vous, puis le reste à charge est prélevé automatiquement.
-    // Le prix vient des honoraires du médecin (US.M.04). Le remboursement est encore saisi à la main :
-    // le calcul sécu/mutuelle n'est pas encore dans l'appli.
+    // Le patient choisit un de ses rendez-vous, puis le dépassement d'honoraires est réglé depuis son compte.
+    // Le prix vient des honoraires du médecin (US.M.04).
     private void simulerPaiementAutomatique(PatientSantePlus patient) throws IOException {
         // Les rendez-vous pas annulés et pas encore payés
         List<RendezVous> aPayer = new ArrayList<>();
@@ -189,14 +191,14 @@ public class PatientController {
             // Le médecin n'a pas encore défini ses honoraires : on demande le prix
             prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
         }
-        BigDecimal rembourse = lireMontant(vue.demanderTexte("Montant remboursé par la sécu et la mutuelle (€)"));
-        BigDecimal preleve = patient.payerResteACharge(prix, rembourse, paiement);
-        if (preleve.compareTo(BigDecimal.ZERO) == 0) {
-            vue.afficherMessage("Tout est remboursé : rien à payer.");
+        // Dépassement = prix - 30 € (0 si le prix est plus bas)
+        BigDecimal depassement = patient.payerResteACharge(prix, TARIF_BASE, paiement);
+        if (depassement.compareTo(BigDecimal.ZERO) == 0) {
+            vue.afficherMessage("Pas de dépassement d'honoraires : rien à payer.");
         } else {
-            rdv.enregistrerPaiement(preleve); // le rendez-vous payé devient une facture (US.P.S+.7)
+            rdv.enregistrerPaiement(depassement); // le rendez-vous payé devient une facture (US.P.S+.7)
             rendezVous.enregistrer(rdv);
-            vue.afficherMessage("Reste à charge de " + preleve + " € réglé automatiquement. Rien à avancer au cabinet !");
+            vue.afficherMessage("Dépassement de " + depassement + " € réglé automatiquement depuis votre compte et versé au médecin.");
         }
         vue.afficherMessage("Total déjà réglé automatiquement : " + patient.totalPaiementsAutomatiques() + " €");
     }
@@ -217,7 +219,6 @@ public class PatientController {
 
     // ===== US.P.S+.7 : les ordonnances du patient =====
     // Les ordonnances sont numérotées 1, 2, 3... : on les parcourt et on garde celles du patient.
-    // Elles ne sont pas encore sauvegardées dans un fichier : on ne voit que celles faites depuis le lancement.
     private List<Ordonnance> chercherOrdonnances(Patient patient) {
         List<Ordonnance> resultat = new ArrayList<>();
         long numero = 1;
