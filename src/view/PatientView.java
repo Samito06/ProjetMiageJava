@@ -115,7 +115,7 @@ public class PatientView {
             }
         }
 
-        // Les analyses prescrites par le médecin (US.M.17). Les résultats arriveront avec US.M.10.
+        // Les analyses prescrites par le médecin (US.M.17), avec les résultats du laboratoire (US.M.10)
         System.out.println();
         System.out.println("--- Mes analyses ---");
         int nombreAnalyses = 0;
@@ -123,7 +123,18 @@ public class PatientView {
             for (String analyse : ordonnance.getAnalyses()) {
                 nombreAnalyses++;
                 System.out.println(nombreAnalyses + ". " + analyse + " (ordonnance n°" + ordonnance.getId()
-                        + " du " + ordonnance.getDate() + ") : résultat pas encore disponible");
+                        + " du " + ordonnance.getDate() + ")");
+                // Un résultat est enregistré sous la forme "Glycémie : 0,9 g/L (Labo)"
+                boolean resultatRecu = false;
+                for (String resultat : ordonnance.getResultatsAnalyses()) {
+                    if (resultat.startsWith(analyse + " : ")) {
+                        System.out.println("  - résultat : " + resultat.substring(analyse.length() + 3));
+                        resultatRecu = true;
+                    }
+                }
+                if (!resultatRecu) {
+                    System.out.println("  - résultat pas encore disponible");
+                }
             }
         }
         if (nombreAnalyses == 0) {
