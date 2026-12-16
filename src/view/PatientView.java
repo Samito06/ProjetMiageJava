@@ -1,7 +1,9 @@
 package view;
 
+import java.math.BigDecimal;
 import java.util.List;
 
+import model.rendezvous.RendezVous;
 import model.utilisateur.Consentement;
 import model.utilisateur.Disponibilite;
 import model.utilisateur.Patient;
@@ -27,15 +29,26 @@ public class PatientView {
             System.out.println("3. Arrêter mon abonnement santé+");
             System.out.println("4. Définir mes disponibilités");
             System.out.println("5. Configurer mon compte et mes consentements");
-            System.out.println("6. Paiement automatique : simuler le règlement d'une consultation");
+            System.out.println("6. Paiement automatique d'un rendez-vous");
+            System.out.println("7. Configuration du compte");
+            System.out.println("8. Mes documents (factures)");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
             System.out.println("2. Consulter mon historique de rendez-vous");
+            System.out.println("4. Configuration du compte");
         }
-        System.out.println("4. Configuration du compte");
+        // Rendez-vous : pour tous les patients, santé et santé+ (des lettres pour ne pas gêner les numéros)
+        System.out.println("r. Prendre rendez-vous");
+        System.out.println("a. Annuler un rendez-vous");
+        System.out.println("m. Voir les médecins d'une spécialité");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
+    }
+
+    // Pour créer la vue des rendez-vous avec le même clavier
+    public AccueilView getAccueilView() {
+        return vue;
     }
 
     public String demanderTexte(String libelle) {
@@ -54,12 +67,41 @@ public class PatientView {
         System.out.println("Mutuelle : " + mutuelle);
     }
 
+    // US.P.S.6 : la liste de tous les rendez-vous du patient
     public void afficherHistorique(Patient patient) {
-        if (patient.nombreRendezVous() == 0) {
-            System.out.println("Vous n'avez encore aucun rendez-vous.");
-        } else {
-            System.out.println("Vous avez " + patient.nombreRendezVous() + " rendez-vous dans votre historique.");
+        afficherListeRendezVous("Mon historique de rendez-vous", patient.consulterHistorique());
+    }
+
+    public void afficherListeRendezVous(String titre, List<RendezVous> rendezVous) {
+        System.out.println();
+        System.out.println("--- " + titre + " ---");
+        if (rendezVous.isEmpty()) {
+            System.out.println("Aucun rendez-vous.");
+            return;
         }
+        for (int i = 0; i < rendezVous.size(); i++) {
+            System.out.println((i + 1) + ". " + rendezVous.get(i));
+        }
+    }
+
+    // US.P.S+.7 : mes documents. Un rendez-vous payé = une facture.
+    public void afficherDocuments(PatientSantePlus patient) {
+        System.out.println();
+        System.out.println("--- Mes factures ---");
+        int nombre = 0;
+        for (RendezVous rdv : patient.consulterHistorique()) {
+            if (rdv.getMontantPaye().compareTo(BigDecimal.ZERO) > 0) {
+                nombre++;
+                System.out.println(nombre + ". " + rdv.getCreneau() + " - Dr " + rdv.getNomMedecin()
+                        + " (" + rdv.getSpecialite() + ") : " + rdv.getMontantPaye() + " € payés");
+            }
+        }
+        if (nombre == 0) {
+            System.out.println("Aucune facture pour l'instant.");
+        }
+        // Les ordonnances et les résultats d'analyses arriveront quand ils seront liés au patient (US.M.09, US.M.10)
+        System.out.println("--- Mes ordonnances et résultats ---");
+        System.out.println("Bientôt disponible.");
     }
 
     // US.P.S+.5 : affiche les disponibilités numérotées (le numéro sert pour la suppression)
