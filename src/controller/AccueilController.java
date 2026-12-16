@@ -54,13 +54,16 @@ public class AccueilController {
                     medecins.consulterSpecialites();
                     break;
                 case "6":
+                    medecins.consulterFicheMedecin();
+                    break;
+                case "7":
                     new LaboratoireController(vue).deposerResultat();
                     break;
                 case "0":
                     continuer = false;
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 6.");
+                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 7.");
                     break;
             }
         }
@@ -78,9 +81,8 @@ public class AccueilController {
         // Une pharmacie a son propre espace (US.PH1 a US.PH4)
         if (utilisateur instanceof Pharmaceutique) {
             StockStorage stocks = new StockStorage(Path.of("data/pharmacies"));
-            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks,
+            return new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks,
                     utilisateurs).demarrer();
-            return false;
         }
         // Un modérateur a son propre espace (US.MR.1 et US.MR.2)
         if (utilisateur instanceof Moderateur moderateur) {
@@ -90,7 +92,9 @@ public class AccueilController {
         while (true) {
             String choix = vue.demanderChoixEspacePersonnel(utilisateur);
             if (choix.equals("1")) {
-                utilisateurs.ouvrirConfigurationCompte(utilisateur);
+                if (utilisateurs.ouvrirConfigurationCompte(utilisateur)) {
+                    return true;
+                }
             } else if (choix.equals("2")) {
                 vue.afficherMessage("Tu es déconnecté.");
                 return true;

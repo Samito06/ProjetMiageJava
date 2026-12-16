@@ -30,7 +30,8 @@ public class AccueilView {
         System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
         System.out.println("5. Consulter les spécialités");
-        System.out.println("6. Espace laboratoire d'analyses (dépôt de résultats)");
+        System.out.println("6. Consulter la fiche d'un médecin");
+        System.out.println("7. Espace laboratoire d'analyses (dépôt de résultats)");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -67,6 +68,29 @@ public class AccueilView {
                 medecin.getPrenom(), medecin.getNom(), distance, creneau);
     }
 
+    public void afficherEnteteFicheMedecin(Medecin medecin) {
+        System.out.println();
+        System.out.println("=== Fiche médecin ===");
+        System.out.println("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        if (medecin.getSpecialites().isEmpty()) {
+            System.out.println("Aucune spécialité renseignée.");
+        }
+    }
+
+    public void afficherSpecialiteFiche(Specialite specialite, Creneau prochain) {
+        System.out.println("- " + specialite.getLibelle());
+        String honoraires = "non renseignés";
+        if (specialite.getHonoraires() != null) {
+            honoraires = specialite.getHonoraires().toPlainString() + " €";
+        }
+        System.out.println("  Honoraires : " + honoraires);
+        if (prochain == null) {
+            System.out.println("  Aucun créneau libre à venir.");
+        } else {
+            System.out.println("  Prochain créneau libre : " + prochain);
+        }
+    }
+
     public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {
         System.out.println();
         System.out.println("=== Configuration du compte ===");
@@ -84,8 +108,16 @@ public class AccueilView {
             System.out.println("Profil : patient");
         }
         System.out.println("1. Modifier mes informations personnelles");
+        System.out.println("2. Supprimer mon compte et demander l’effacement de mes données");
         System.out.println("0. Retour");
         return lireChoix();
+    }
+
+    public boolean confirmerSuppressionCompte() {
+        System.out.println("La suppression du compte est définitive et ferme ta session.");
+        System.out.println("Les données associées feront l’objet d’une demande d’effacement à traiter.");
+        return demanderTexte("Tape SUPPRIMER pour confirmer, ou appuie sur Entrée pour annuler")
+                .strip().equals("SUPPRIMER");
     }
 
     // US.M.01

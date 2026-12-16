@@ -32,6 +32,14 @@ public class Medecin extends Utilisateur {
     }
 
     public Creneau premierCreneauLibre(List<RendezVous> rendezVous) {
+        return premierCreneauLibre(rendezVous, specialites);
+    }
+
+    public Creneau premierCreneauLibre(List<RendezVous> rendezVous, Specialite specialite) {
+        return premierCreneauLibre(rendezVous, List.of(specialite));
+    }
+
+    private Creneau premierCreneauLibre(List<RendezVous> rendezVous, List<Specialite> specialitesAConsulter) {
         List<RendezVous> rendezVousTries = new ArrayList<>();
         for (RendezVous rdv : rendezVous) {
             if (getId().equals(rdv.getIdMedecin())) {
@@ -41,7 +49,7 @@ public class Medecin extends Utilisateur {
         rendezVousTries.sort(Comparator.comparing(rdv -> rdv.getCreneau().getDebut()));
         LocalDateTime maintenant = LocalDateTime.now();
         Creneau premier = null;
-        for (Specialite specialite : specialites) {
+        for (Specialite specialite : specialitesAConsulter) {
             for (Creneau disponibilite : specialite.getDisponibilites()) {
                 if (!disponibilite.getDebut().isAfter(maintenant)) {
                     continue;
