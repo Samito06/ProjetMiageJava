@@ -29,7 +29,7 @@ import view.RendezVousView;
 public class RendezVousController {
     // Tant que le médecin ne choisit pas encore sa politique (US.M.05), on applique celle-ci par défaut :
     // annulation moins de 24 h avant = séance de 30 € due.
-    private static final PolitiqueAnnulation POLITIQUE_PAR_DEFAUT =
+    static final PolitiqueAnnulation POLITIQUE_PAR_DEFAUT =
             new PolitiqueSeanceDue(24, new BigDecimal("30.00"));
 
     private final RendezVousView vue;
@@ -200,7 +200,8 @@ public class RendezVousController {
     // ----- Petites méthodes d'aide -----
 
     // Le patient choisit une spécialité dans la liste. Renvoie null s'il annule.
-    private String choisirSpecialite() {
+    // (sans "private" : RechercheMedecinController s'en sert aussi)
+    String choisirSpecialite() {
         List<String> libelles = Specialite.listerLibelles();
         vue.afficherListe("Spécialités", libelles);
         int numero = lireNumero(vue.demanderTexte("Numéro de la spécialité (0 pour annuler)"), libelles.size());
@@ -211,7 +212,7 @@ public class RendezVousController {
     }
 
     // Les médecins inscrits qui ont cette spécialité
-    private List<Medecin> medecinsDeLaSpecialite(String specialite) {
+    List<Medecin> medecinsDeLaSpecialite(String specialite) {
         List<Medecin> resultat = new ArrayList<>();
         try {
             for (Medecin medecin : comptes.listerMedecins()) {
@@ -228,7 +229,7 @@ public class RendezVousController {
     }
 
     // Lit un numéro entre 0 et max (0 = annuler)
-    private int lireNumero(String saisie, int max) {
+    static int lireNumero(String saisie, int max) {
         int numero;
         try {
             numero = Integer.parseInt(saisie);

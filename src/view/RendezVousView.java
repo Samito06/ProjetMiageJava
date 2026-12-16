@@ -2,6 +2,7 @@ package view;
 
 import java.util.List;
 
+import model.rendezvous.Creneau;
 import model.rendezvous.RendezVous;
 import model.utilisateur.Medecin;
 import model.specialite.Specialite;
@@ -28,6 +29,30 @@ public class RendezVousView {
             System.out.println((i + 1) + ". Dr " + medecin.getNom() + " " + medecin.getPrenom()
                     + " : " + libelles(medecin.getSpecialites()));
         }
+    }
+
+    // US.P.S.3 : la fiche d'un médecin. "prochain" est son prochain créneau libre (null s'il n'y en a pas).
+    public void afficherFiche(Medecin medecin, Creneau prochain, String politique) {
+        System.out.println();
+        System.out.println("=== Dr " + medecin.getNom() + " " + medecin.getPrenom() + " ===");
+        for (Specialite specialite : medecin.getSpecialites()) {
+            String honoraires = specialite.getHonoraires() == null ? "non renseignés" : specialite.getHonoraires() + " €";
+            System.out.println(specialite.getLibelle() + " - honoraires : " + honoraires);
+            if (specialite.getDisponibilites().isEmpty()) {
+                System.out.println("  Aucun horaire pour l'instant.");
+            }
+            for (Creneau horaire : specialite.getDisponibilites()) {
+                System.out.println("  - " + horaire);
+            }
+        }
+        if (medecin.getPositionCabinet() == null) {
+            System.out.println("Cabinet : position non renseignée");
+        } else {
+            System.out.println("Cabinet : latitude " + medecin.getPositionCabinet().latitude()
+                    + ", longitude " + medecin.getPositionCabinet().longitude());
+        }
+        System.out.println("Prochain créneau libre : " + (prochain == null ? "aucun" : prochain));
+        System.out.println("Politique d'annulation : " + politique);
     }
 
     // Affiche une liste numérotée de textes (spécialités, etc.)
