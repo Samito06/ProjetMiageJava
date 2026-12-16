@@ -6,10 +6,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 
 public class Medecin extends Utilisateur {
     private final List<Specialite> specialites = new ArrayList<>();
+    private final List<String> certifications = new ArrayList<>();
 
     public Medecin(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         super(id, nom, prenom, dateNaissance, email);
@@ -36,5 +38,50 @@ public class Medecin extends Utilisateur {
 
     public List<Specialite> getSpecialites() {
         return Collections.unmodifiableList(specialites);
+    }
+
+    // US.M.06 : diplômes et certifications fournis pour la vérification par la modération.
+    public void fournirCertifications(List<String> documents) {
+        for (String document : documents) {
+            if (document == null || document.isBlank() || certifications.contains(document)) {
+                throw new IllegalArgumentException("Document vide ou déjà fourni.");
+            }
+        }
+        certifications.addAll(documents);
+    }
+
+    public List<String> getCertifications() {
+        return Collections.unmodifiableList(certifications);
+    }
+
+    // US.M.03 : plage de disponibilité à venir pour une spécialité, sans chevauchement entre deux spécialités.
+    public void ajouterDisponibilite(Specialite specialite, Creneau nouvelle) {
+        if (!specialites.contains(specialite)) {
+            throw new IllegalArgumentException("Tu n'es pas référencé dans cette spécialité.");
+        }
+        if (!nouvelle.estAVenir()) {
+            throw new IllegalArgumentException("La disponibilité doit être dans le futur.");
+        }
+        for (Specialite s : specialites) {
+            for (Creneau d : s.getDisponibilites()) {
+                if (d.chevauche(nouvelle)) {
+                    throw new IllegalArgumentException("Chevauche " + d + " (" + s.getLibelle() + ").");
+                }
+            }
+        }
+        specialite.ajouterDisponibilite(nouvelle);
+    }
+
+    // US.M.03 : vrai si le créneau tient entièrement dans une disponibilité du médecin pour cette spécialité.
+    public boolean estDisponible(String specialite, Creneau creneau) {
+        for (Specialite s : specialites) {
+            for (Creneau d : s.getDisponibilites()) {
+                if (s.getLibelle().equals(specialite) && !creneau.getDebut().isBefore(d.getDebut())
+                        && !creneau.getFin().isAfter(d.getFin())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

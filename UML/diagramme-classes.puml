@@ -81,6 +81,9 @@ class Medecin {
   + renseignerAdresseCabinet(adresse : String) : void
   + definirPolitiqueAnnulation(p : PolitiqueAnnulation, delaiHeures : int) : void
   + fournirCertifications(documents : List<String>) : void
+  + getCertifications() : List<String>
+  + ajouterDisponibilite(s : Specialite, c : Creneau) : void
+  + estDisponible(specialite : String, c : Creneau) : boolean
   + renseignerCoordonneesBancaires(iban : String) : void
   + passerPremium(s : Specialite) : void
   + ajouterRendezVous(rdv : RendezVous) : void
@@ -126,7 +129,8 @@ class Specialite {
   + {static} creer(libelle : String) : Specialite
   + setActif(actif : boolean) : void
   + definirHonoraires(montant : double) : void
-  + definirDisponibilites(d : List<Creneau>) : void
+  + ajouterDisponibilite(c : Creneau) : void
+  + getDisponibilites() : List<Creneau>
   + capaciteParCreneau() : int
   + estCompatible(medicament : String) : boolean
 }
