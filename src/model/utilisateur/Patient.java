@@ -38,13 +38,14 @@ public class Patient extends Utilisateur {
     // La liste de tous les rendez-vous du patient (vide au départ)
     private final List<RendezVous> rendezVous = new ArrayList<>();
 
-    // Ajoute un rendez-vous à l'historique
-    // (sera appelée par la prise de rendez-vous, US.P.S.4)
+    // Ajoute un rendez-vous à l'historique (appelée par la prise de rendez-vous, US.P.S.4)
     public void ajouterRendezVous(RendezVous rdv) {
         if (rdv == null) {
             throw new IllegalArgumentException("Le rendez-vous ne peut pas être vide.");
         }
         rendezVous.add(rdv);
+        // On garde l'historique trié par date, du plus ancien au plus récent
+        rendezVous.sort((a, b) -> a.getCreneau().getDebut().compareTo(b.getCreneau().getDebut()));
     }
 
     // Renvoie l'historique en lecture seule :
@@ -57,6 +58,4 @@ public class Patient extends Utilisateur {
     public int nombreRendezVous() {
         return rendezVous.size();
     }
-
-    // TODO quand RendezVous sera rempli : trier l'historique par date du créneau
 }

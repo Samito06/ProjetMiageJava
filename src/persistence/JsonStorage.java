@@ -165,6 +165,18 @@ public class JsonStorage {
         return champs;
     }
 
+    // US.P.S.2 et US.P.S.4 (patient) : liste de tous les médecins inscrits, en lecture seule.
+    public List<Medecin> listerMedecins() throws IOException {
+        List<Medecin> medecins = new ArrayList<>();
+        for (String compte : decouper(lireComptes())) {
+            Utilisateur utilisateur = lireCompte(lireChamps(compte)).utilisateur();
+            if (utilisateur instanceof Medecin) {
+                medecins.add((Medecin) utilisateur);
+            }
+        }
+        return medecins;
+    }
+
     public CompteEnregistre chercherCompte(String email) throws IOException {
         return chercherCompte(decouper(lireComptes()), email);
     }
