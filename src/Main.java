@@ -21,7 +21,7 @@ public class Main {
             MedecinController medecins = new MedecinController(vue, stockage);
             ModerationStorage stockageModeration = new ModerationStorage(Path.of("data/moderation/decisions.txt"));
             ModerateurController moderateurs = new ModerateurController(
-                    new ModerateurView(vue), stockage, stockageModeration);
+                    new ModerateurView(vue), stockage, stockageModeration, utilisateurs);
             AccueilController controleur = new AccueilController(vue, utilisateurs, medecins, moderateurs);
             controleur.demarrer();
         }
