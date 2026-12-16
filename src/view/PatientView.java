@@ -32,7 +32,7 @@ public class PatientView {
             System.out.println("5. Configurer mon compte et mes consentements");
             System.out.println("6. Paiement automatique d'un rendez-vous");
             System.out.println("7. Configuration du compte");
-            System.out.println("8. Mes documents (factures et ordonnances)");
+            System.out.println("8. Mes documents (factures, ordonnances et analyses)");
             System.out.println("9. Recherche avancée de médecins");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
@@ -114,12 +114,32 @@ public class PatientView {
                 System.out.println("  - à consulter : " + specialiste);
             }
         }
-        System.out.println("(Les ordonnances ne sont pas encore gardées quand on ferme l'application.)");
 
-        // Les résultats d'analyses arriveront avec US.M.10
+        // Les analyses prescrites par le médecin (US.M.17), avec les résultats du laboratoire (US.M.10)
         System.out.println();
-        System.out.println("--- Mes résultats d'analyses ---");
-        System.out.println("Bientôt disponible.");
+        System.out.println("--- Mes analyses ---");
+        int nombreAnalyses = 0;
+        for (Ordonnance ordonnance : ordonnances) {
+            for (String analyse : ordonnance.getAnalyses()) {
+                nombreAnalyses++;
+                System.out.println(nombreAnalyses + ". " + analyse + " (ordonnance n°" + ordonnance.getId()
+                        + " du " + ordonnance.getDate() + ")");
+                // Un résultat est enregistré sous la forme "Glycémie : 0,9 g/L (Labo)"
+                boolean resultatRecu = false;
+                for (String resultat : ordonnance.getResultatsAnalyses()) {
+                    if (resultat.startsWith(analyse + " : ")) {
+                        System.out.println("  - résultat : " + resultat.substring(analyse.length() + 3));
+                        resultatRecu = true;
+                    }
+                }
+                if (!resultatRecu) {
+                    System.out.println("  - résultat pas encore disponible");
+                }
+            }
+        }
+        if (nombreAnalyses == 0) {
+            System.out.println("Aucune analyse pour l'instant.");
+        }
     }
 
     // US.P.S+.5 : affiche les disponibilités numérotées (le numéro sert pour la suppression)
