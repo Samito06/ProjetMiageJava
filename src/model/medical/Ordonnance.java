@@ -24,35 +24,40 @@ public class Ordonnance {
     private final long id;
     // RGPD : seulement l'identifiant du patient, aucune autre donnée personnelle.
     private final UUID idPatient;
+    private final UUID idMedecin; // prescripteur, qui reçoit les résultats (US.M.10)
     private final LocalDate date;
     private final List<String> medicaments = new ArrayList<>();
     private final List<String> medicamentsDelivres = new ArrayList<>();
     private final List<String> specialistes = new ArrayList<>();
     private final List<String> analyses = new ArrayList<>();
+    private final List<String> resultatsAnalyses = new ArrayList<>();
 
-    public Ordonnance(UUID idPatient) {
-        this(dernierId + 1, idPatient, LocalDate.now());
+    public Ordonnance(UUID idPatient, UUID idMedecin) {
+        this(dernierId + 1, idPatient, idMedecin, LocalDate.now());
     }
 
-    private Ordonnance(long id, UUID idPatient, LocalDate date) {
+    private Ordonnance(long id, UUID idPatient, UUID idMedecin, LocalDate date) {
         if (idPatient == null) {
             throw new IllegalArgumentException("Une ordonnance doit être associée à un patient.");
         }
         this.id = id;
         this.idPatient = idPatient;
+        this.idMedecin = idMedecin;
         this.date = date;
         dernierId = Math.max(dernierId, id);
         ORDONNANCES.put(id, this);
     }
 
     // Recrée une ordonnance lue dans le fichier de sauvegarde.
-    public static Ordonnance restaurer(long id, UUID idPatient, LocalDate date, List<String> medicaments,
-                                       List<String> delivres, List<String> analyses, List<String> specialistes) {
-        Ordonnance ordonnance = new Ordonnance(id, idPatient, date);
+    public static Ordonnance restaurer(long id, UUID idPatient, UUID idMedecin, LocalDate date, List<String> medicaments,
+                                       List<String> delivres, List<String> analyses, List<String> specialistes,
+                                       List<String> resultats) {
+        Ordonnance ordonnance = new Ordonnance(id, idPatient, idMedecin, date);
         medicaments.forEach(ordonnance::ajouterMedicament);
         delivres.forEach(ordonnance::marquerDelivre);
         analyses.forEach(ordonnance::ajouterAnalyse);
         ordonnance.specialistes.addAll(specialistes);
+        ordonnance.resultatsAnalyses.addAll(resultats);
         return ordonnance;
     }
 
@@ -84,6 +89,22 @@ public class Ordonnance {
 
     public List<String> getAnalyses() {
         return Collections.unmodifiableList(analyses);
+    }
+
+    // US.M.10 : résultat déposé par le laboratoire, seulement pour une analyse prescrite.
+    public void ajouterResultat(String analyse, String resultat) {
+        if (!analyses.contains(analyse) || resultat.isBlank()) {
+            throw new IllegalArgumentException("Résultat vide ou analyse non prescrite.");
+        }
+        resultatsAnalyses.add(analyse + " : " + resultat.strip());
+    }
+
+    public List<String> getResultatsAnalyses() {
+        return Collections.unmodifiableList(resultatsAnalyses);
+    }
+
+    public UUID getIdMedecin() {
+        return idMedecin;
     }
 
     public UUID getIdPatient() {
