@@ -89,6 +89,7 @@ class Medecin {
   + ajouterRendezVous(rdv : RendezVous) : void
   + consulterAgenda() : List<RendezVous>
   + redigerOrdonnance(idPatient : UUID, medicaments : List<String>, analyses : List<String>, specialistes : Map<Medecin, String>) : Ordonnance
+  + consulterResultatsAnalyses() : List<Ordonnance>
   + exerce(specialite : String) : boolean
   + recevoirPaiement(montant : double) : void
 }
@@ -211,6 +212,7 @@ class Ordonnance {
   - medicaments : List<String>
   - medicamentsDelivres : List<String>
   - specialistes : List<String>
+  - idMedecin : UUID
   - analyses : List<String>
   - resultatsAnalyses : List<String>
   - parcoursOrdonne : boolean
@@ -219,6 +221,8 @@ class Ordonnance {
   + getSpecialistes() : List<String>
   + ajouterAnalyse(type : String) : void
   + getAnalyses() : List<String>
+  + ajouterResultat(analyse : String, resultat : String) : void
+  + getResultatsAnalyses() : List<String>
   + definirParcours(ordonne : boolean) : void
   + demanderPassageInfirmier(c : CabinetInfirmier) : void
 }
@@ -231,7 +235,7 @@ Medecin "1" -- "0..*" Ordonnance
 class LaboratoireAnalyse {
   - nom : String
   - adresse : String
-  + deposerResultat(o : Ordonnance, cheminFichier : String) : void
+  + deposerResultat(o : Ordonnance, analyse : String, resultat : String) : void
 }
 class CabinetInfirmier {
   - nom : String

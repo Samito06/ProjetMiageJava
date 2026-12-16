@@ -53,11 +53,14 @@ public class AccueilController {
                 case "5":
                     medecins.consulterSpecialites();
                     break;
+                case "6":
+                    new LaboratoireController(vue).deposerResultat();
+                    break;
                 case "0":
                     continuer = false;
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 5.");
+                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 6.");
                     break;
             }
         }
@@ -103,6 +106,8 @@ public class AccueilController {
                 medecins.redigerOrdonnance(medecin);
             } else if (choix.equals("8") && utilisateur instanceof Medecin medecin) {
                 medecins.definirPositionCabinet(medecin);
+            } else if (choix.equals("9") && utilisateur instanceof Medecin medecin) {
+                medecins.consulterResultatsAnalyses(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

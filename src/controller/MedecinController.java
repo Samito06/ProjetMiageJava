@@ -326,6 +326,18 @@ public class MedecinController {
         }
     }
 
+    // US.M.10 : copie des résultats des analyses que j'ai prescrites.
+    public void consulterResultatsAnalyses(Medecin medecin) {
+        List<Ordonnance> recues = medecin.consulterResultatsAnalyses();
+        if (recues.isEmpty()) {
+            vue.afficherMessage("Aucun résultat d'analyse reçu.");
+        }
+        for (Ordonnance ordonnance : recues) {
+            vue.afficherMessage("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate() + " : "
+                    + String.join(", ", ordonnance.getResultatsAnalyses()));
+        }
+    }
+
     // Saisit des éléments un par un jusqu'à une ligne vide.
     private List<String> saisirListe(String libelle) {
         List<String> elements = new ArrayList<>();
