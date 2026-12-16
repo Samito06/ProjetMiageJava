@@ -3,6 +3,7 @@ package view;
 import java.math.BigDecimal;
 import java.util.List;
 
+import model.medical.Ordonnance;
 import model.rendezvous.RendezVous;
 import model.utilisateur.Consentement;
 import model.utilisateur.Disponibilite;
@@ -31,7 +32,8 @@ public class PatientView {
             System.out.println("5. Configurer mon compte et mes consentements");
             System.out.println("6. Paiement automatique d'un rendez-vous");
             System.out.println("7. Configuration du compte");
-            System.out.println("8. Mes documents (factures)");
+            System.out.println("8. Mes documents (factures et ordonnances)");
+            System.out.println("9. Recherche avancée de médecins");
         } else {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
@@ -42,6 +44,7 @@ public class PatientView {
         System.out.println("r. Prendre rendez-vous");
         System.out.println("a. Annuler un rendez-vous");
         System.out.println("m. Voir les médecins d'une spécialité");
+        System.out.println("f. Voir la fiche d'un médecin");
         System.out.println("p. Rechercher des médecins autour de moi");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
@@ -82,7 +85,7 @@ public class PatientView {
     }
 
     // US.P.S+.7 : mes documents. Un rendez-vous payé = une facture.
-    public void afficherDocuments(PatientSantePlus patient) {
+    public void afficherDocuments(PatientSantePlus patient, List<Ordonnance> ordonnances) {
         System.out.println();
         System.out.println("--- Mes factures ---");
         int nombre = 0;
@@ -96,8 +99,26 @@ public class PatientView {
         if (nombre == 0) {
             System.out.println("Aucune facture pour l'instant.");
         }
-        // Les ordonnances et les résultats d'analyses arriveront quand ils seront liés au patient (US.M.09, US.M.10)
-        System.out.println("--- Mes ordonnances et résultats ---");
+        System.out.println();
+        System.out.println("--- Mes ordonnances ---");
+        if (ordonnances.isEmpty()) {
+            System.out.println("Aucune ordonnance pour l'instant.");
+        }
+        for (Ordonnance ordonnance : ordonnances) {
+            System.out.println("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate());
+            for (String medicament : ordonnance.getMedicaments()) {
+                String etat = ordonnance.estDelivre(medicament) ? " (délivré)" : " (à retirer en pharmacie)";
+                System.out.println("  - " + medicament + etat);
+            }
+            for (String specialiste : ordonnance.getSpecialistes()) {
+                System.out.println("  - à consulter : " + specialiste);
+            }
+        }
+        System.out.println("(Les ordonnances ne sont pas encore gardées quand on ferme l'application.)");
+
+        // Les résultats d'analyses arriveront avec US.M.10
+        System.out.println();
+        System.out.println("--- Mes résultats d'analyses ---");
         System.out.println("Bientôt disponible.");
     }
 

@@ -10,11 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import model.medical.Ordonnance;
 import model.paiement.Paiement;
 import model.paiement.PaiementSimule;
 import model.rendezvous.RendezVous;
 import model.rendezvous.StatutRdv;
+import model.specialite.Specialite;
 import model.utilisateur.Consentement;
+import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
 import persistence.JsonStorage;
@@ -29,7 +32,9 @@ public class PatientController {
     private final MedecinController medecins;
     private final Paiement paiement;
     private final RendezVousStorage rendezVous;
+    private final JsonStorage comptes;
     private final RendezVousController rendezVousController;
+    private final RechercheMedecinController recherche;
 
     public PatientController(PatientView vue, UtilisateurController utilisateurs, MedecinController medecins) {
         this.vue = vue;
@@ -38,9 +43,10 @@ public class PatientController {
         this.paiement = new PaiementSimule(); // aucun vrai paiement en phase 1
         // Les rendez-vous sont sauvegardés dans leur propre fichier ; les médecins sont lus dans le fichier des comptes
         this.rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
-        JsonStorage comptes = new JsonStorage(Path.of("data/json/utilisateurs.json"));
-        this.rendezVousController = new RendezVousController(new RendezVousView(vue.getAccueilView()),
-                comptes, rendezVous, paiement);
+        this.comptes = new JsonStorage(Path.of("data/json/utilisateurs.json"));
+        RendezVousView vueRendezVous = new RendezVousView(vue.getAccueilView());
+        this.rendezVousController = new RendezVousController(vueRendezVous, comptes, rendezVous, paiement);
+        this.recherche = new RechercheMedecinController(vueRendezVous, comptes, rendezVous, rendezVousController);
     }
 
     // Boucle de l'espace patient, jusqu'à la déconnexion (choix 0)
@@ -57,6 +63,8 @@ public class PatientController {
                     rendezVousController.annulerRendezVous(patient);
                 } else if (choix.equalsIgnoreCase("m")) {   // US.P.S.2
                     rendezVousController.consulterMedecinsParSpecialite();
+                } else if (choix.equalsIgnoreCase("f")) {   // US.P.S.3
+                    recherche.consulterFiche();
                 } else if (choix.equalsIgnoreCase("p")) {   // US.P.S.1
                     medecins.consulterMedecinsProches();
                 } else if (choix.equals("0")) {
@@ -128,8 +136,11 @@ public class PatientController {
             case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
                 utilisateurs.ouvrirConfigurationCompte(patient);
                 return patient;
-            case "8": // US.P.S+.7 : mes documents (factures)
-                vue.afficherDocuments(patient);
+            case "8": // US.P.S+.7 : mes documents (factures et ordonnances)
+                vue.afficherDocuments(patient, chercherOrdonnances(patient));
+                return patient;
+            case "9": // US.P.S+.4 : recherche avancée
+                recherche.rechercheAvancee(patient);
                 return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
@@ -148,8 +159,8 @@ public class PatientController {
 
     // ===== US.P.S+.9 : paiement automatique =====
     // Le patient choisit un de ses rendez-vous, puis le reste à charge est prélevé automatiquement.
-    // Le prix et le remboursement sont encore saisis à la main : les honoraires du médecin (US.M.04)
-    // et le remboursement sécu/mutuelle ne sont pas encore dans l'appli.
+    // Le prix vient des honoraires du médecin (US.M.04). Le remboursement est encore saisi à la main :
+    // le calcul sécu/mutuelle n'est pas encore dans l'appli.
     private void simulerPaiementAutomatique(PatientSantePlus patient) throws IOException {
         // Les rendez-vous pas annulés et pas encore payés
         List<RendezVous> aPayer = new ArrayList<>();
@@ -171,7 +182,13 @@ public class PatientController {
         }
         RendezVous rdv = aPayer.get(numero - 1);
 
-        BigDecimal prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
+        BigDecimal prix = chercherHonoraires(rdv);
+        if (prix != null) {
+            vue.afficherMessage("Honoraires du Dr " + rdv.getNomMedecin() + " (" + rdv.getSpecialite() + ") : " + prix + " €");
+        } else {
+            // Le médecin n'a pas encore défini ses honoraires : on demande le prix
+            prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
+        }
         BigDecimal rembourse = lireMontant(vue.demanderTexte("Montant remboursé par la sécu et la mutuelle (€)"));
         BigDecimal preleve = patient.payerResteACharge(prix, rembourse, paiement);
         if (preleve.compareTo(BigDecimal.ZERO) == 0) {
@@ -182,6 +199,37 @@ public class PatientController {
             vue.afficherMessage("Reste à charge de " + preleve + " € réglé automatiquement. Rien à avancer au cabinet !");
         }
         vue.afficherMessage("Total déjà réglé automatiquement : " + patient.totalPaiementsAutomatiques() + " €");
+    }
+
+    // Les honoraires du médecin pour la spécialité du rendez-vous, ou null s'ils ne sont pas définis
+    private BigDecimal chercherHonoraires(RendezVous rdv) throws IOException {
+        for (Medecin medecin : comptes.listerMedecins()) {
+            if (medecin.getId().equals(rdv.getIdMedecin())) {
+                for (Specialite specialite : medecin.getSpecialites()) {
+                    if (specialite.getLibelle().equals(rdv.getSpecialite())) {
+                        return specialite.getHonoraires();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // ===== US.P.S+.7 : les ordonnances du patient =====
+    // Les ordonnances sont numérotées 1, 2, 3... : on les parcourt et on garde celles du patient.
+    // Elles ne sont pas encore sauvegardées dans un fichier : on ne voit que celles faites depuis le lancement.
+    private List<Ordonnance> chercherOrdonnances(Patient patient) {
+        List<Ordonnance> resultat = new ArrayList<>();
+        long numero = 1;
+        Ordonnance ordonnance = Ordonnance.trouver(numero);
+        while (ordonnance != null) {
+            if (ordonnance.getIdPatient().equals(patient.getId())) {
+                resultat.add(ordonnance);
+            }
+            numero++;
+            ordonnance = Ordonnance.trouver(numero);
+        }
+        return resultat;
     }
 
     // Accepte "25", "25.50" ou "25,50" (virgule à la française)
