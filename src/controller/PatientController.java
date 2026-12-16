@@ -258,9 +258,7 @@ public class PatientController {
                     renseignerInfosAdministratives(patient);
                 } else {
                     Consentement consentement = lireConsentement(choix);
-                    patient.changerConsentement(consentement);
-                    String reponse = patient.aConsenti(consentement) ? "donné" : "retiré";
-                    vue.afficherMessage("Consentement " + reponse + " : " + consentement.getDescription());
+                    utilisateurs.changerConsentement(patient, consentement);
                 }
             } catch (IllegalArgumentException erreur) {
                 vue.afficherMessage("Erreur : " + erreur.getMessage());

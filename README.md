@@ -20,6 +20,8 @@ Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes inform
 
 Dans **Configuration du compte**, l’option **2** supprime le compte après confirmation et vérification du mot de passe. Elle enregistre une demande à traiter dans `data/json/demandes-effacement/` pour les données associées, puis ramène au menu public.
 
+L’option **3. Données personnelles et consentements** permet de consulter ses données, de les exporter en texte dans `data/json/exports/` et de modifier ses consentements. Les choix sont conservés dans le fichier des comptes. Les exports santé+ affichent l’IBAN et le numéro de sécurité sociale sous forme masquée.
+
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
 ## Consulter les médecins à proximité

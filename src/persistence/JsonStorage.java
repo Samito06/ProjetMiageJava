@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 
 import model.rendezvous.Creneau;
 import model.specialite.Specialite;
+import model.utilisateur.Consentement;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
 import model.utilisateur.Pharmaceutique;
@@ -49,6 +50,7 @@ public class JsonStorage {
             + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"honoraires\"\\s*:\\s*(?<honoraires>" + LISTE + ")\\s*)?"
             + "(?:,\\s*\"positionCabinet\"\\s*:\\s*(?<positionCabinet>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"consentements\"\\s*:\\s*(?<consentements>" + LISTE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -71,8 +73,42 @@ public class JsonStorage {
                 throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
             }
             comptes.add(enregistrement(compte.getId().toString(), type, compte.getNom(), compte.getPrenom(),
-                    compte.getDateNaissance().toString(), compte.getEmail(), empreinte, medecin));
+                    compte.getDateNaissance().toString(), compte.getEmail(), empreinte, medecin, List.of()));
         });
+    }
+
+    public void enregistrerConsentement(UUID id, Consentement consentement, boolean accepte) throws IOException {
+        modifier(comptes -> {
+            for (int i = 0; i < comptes.size(); i++) {
+                String compte = comptes.get(i);
+                Matcher champs = lireChamps(compte);
+                if (!lireChaine(champs.group("id")).equals(id.toString())) {
+                    continue;
+                }
+
+                List<String> consentements = lireListe(champs.group("consentements"));
+                consentements.remove(consentement.name());
+                if (accepte) {
+                    consentements.add(consentement.name());
+                }
+                String liste = ecrireListe(consentements);
+                if (champs.group("consentements") == null) {
+                    compte = compte.substring(0, compte.length() - 1) + ", \"consentements\": " + liste + "}";
+                } else {
+                    compte = compte.substring(0, champs.start("consentements")) + liste
+                            + compte.substring(champs.end("consentements"));
+                }
+                comptes.set(i, compte);
+                return;
+            }
+            throw new IOException("Le compte est introuvable.");
+        });
+    }
+
+    public Path exporterDonneesPersonnelles(Utilisateur utilisateur) throws IOException {
+        Path export = fichier.getParent().resolve("exports").resolve("donnees-" + UUID.randomUUID() + ".txt");
+        ecrireAtomiquement(export, utilisateur.consulterDonneesPersonnelles());
+        return export;
     }
 
     public void supprimerCompte(UUID id, String empreinteVerifiee) throws IOException {
@@ -139,7 +175,8 @@ public class JsonStorage {
                     comptes.set(i, enregistrement(id, lireChaine(champs.group("type")),
                             lireChaine(champs.group("nom")), lireChaine(champs.group("prenom")),
                             lireChaine(champs.group("dateNaissance")), lireChaine(champs.group("email")),
-                            lireChaine(champs.group("empreinteMotDePasse")), medecin));
+                            lireChaine(champs.group("empreinteMotDePasse")), medecin,
+                            lireListe(champs.group("consentements"))));
                     return;
                 }
             }
@@ -314,10 +351,15 @@ public class JsonStorage {
             } else {
                 throw new IOException("Rôle inconnu dans le fichier des comptes.");
             }
+            List<Consentement> consentements = new ArrayList<>();
+            for (String nomConsentement : lireListe(lecteur.group("consentements"))) {
+                consentements.add(Consentement.valueOf(nomConsentement));
+            }
+            utilisateur.chargerConsentements(consentements);
             String empreinte = lireChaine(lecteur.group("empreinteMotDePasse"));
             return new CompteEnregistre(utilisateur, empreinte);
         } catch (IllegalArgumentException | DateTimeParseException erreur) {
-            throw new IOException("Identifiant, date ou spécialité invalide dans le fichier des comptes.", erreur);
+            throw new IOException("Données invalides dans le fichier des comptes.", erreur);
         }
     }
 
@@ -343,7 +385,7 @@ public class JsonStorage {
 
     /** Écrit un compte sur une ligne. Sans médecin (null), les champs du médecin sont omis. */
     private static String enregistrement(String id, String type, String nom, String prenom, String dateNaissance,
-                                         String email, String empreinte, Medecin medecin) {
+                                         String email, String empreinte, Medecin medecin, List<String> consentements) {
         String json = "{\"id\": " + chaine(id)
                 + ", \"type\": " + chaine(type)
                 + ", \"nom\": " + chaine(nom)
@@ -374,6 +416,9 @@ public class JsonStorage {
                 json += ", \"positionCabinet\": " + ecrireListe(List.of(
                         Double.toString(position.latitude()), Double.toString(position.longitude())));
             }
+        }
+        if (!consentements.isEmpty()) {
+            json += ", \"consentements\": " + ecrireListe(consentements);
         }
         return json + "}";
     }

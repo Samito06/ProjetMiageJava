@@ -2,6 +2,9 @@ package model.utilisateur;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -21,6 +24,7 @@ public abstract class Utilisateur {
     private String prenom;
     private LocalDate dateNaissance;
     private String email;
+    private final EnumSet<Consentement> consentements = EnumSet.noneOf(Consentement.class);
 
     protected Utilisateur(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
         this.id = id;
@@ -73,6 +77,65 @@ public abstract class Utilisateur {
         this.prenom = prenom;
         this.dateNaissance = naissance;
         this.email = email;
+    }
+
+    public List<Consentement> consentementsProposes() {
+        List<Consentement> proposes = new ArrayList<>();
+        if (this instanceof PatientSantePlus) {
+            proposes.add(Consentement.PARTAGE_HISTORIQUE);
+            proposes.add(Consentement.RESERVATION_AUTOMATIQUE);
+            proposes.add(Consentement.PAIEMENT_AUTOMATIQUE);
+        }
+        if (this instanceof Patient) {
+            proposes.add(Consentement.RAPPELS_EMAIL);
+        }
+        proposes.add(Consentement.STATISTIQUES_UTILISATION);
+        return proposes;
+    }
+
+    public boolean aConsenti(Consentement consentement) {
+        return consentements.contains(consentement);
+    }
+
+    public void chargerConsentements(List<Consentement> consentementsEnregistres) {
+        consentements.clear();
+        consentements.addAll(consentementsEnregistres);
+    }
+
+    protected void transmettreConsentements(Utilisateur autreCompte) {
+        autreCompte.consentements.addAll(consentements);
+    }
+
+    public void modifierConsentement(Consentement consentement, boolean accepte, JsonStorage stockage)
+            throws IOException {
+        if (!consentementsProposes().contains(consentement)) {
+            throw new IllegalArgumentException("Ce consentement n’est pas proposé pour ce compte.");
+        }
+        stockage.enregistrerConsentement(id, consentement, accepte);
+        if (accepte) {
+            consentements.add(consentement);
+        } else {
+            consentements.remove(consentement);
+        }
+    }
+
+    public String consulterDonneesPersonnelles() {
+        StringBuilder donnees = new StringBuilder("Données personnelles\n");
+        donnees.append("Identifiant : ").append(id).append('\n');
+        donnees.append("Nom : ").append(nom).append('\n');
+        donnees.append("Prénom : ").append(prenom).append('\n');
+        donnees.append("Date de naissance : ").append(dateNaissance).append('\n');
+        donnees.append("Adresse e-mail : ").append(email).append('\n');
+        donnees.append("Type de compte : ").append(getClass().getSimpleName()).append('\n');
+        donnees.append("\nConsentements\n");
+        List<Consentement> proposes = consentementsProposes();
+        for (Consentement consentement : Consentement.values()) {
+            if (proposes.contains(consentement) || aConsenti(consentement)) {
+                donnees.append("- ").append(consentement.getDescription()).append(" : ")
+                        .append(aConsenti(consentement) ? "oui" : "non").append('\n');
+            }
+        }
+        return donnees.toString();
     }
 
     public void supprimerCompte(char[] motDePasse, JsonStorage stockage) throws IOException {
