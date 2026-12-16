@@ -26,6 +26,8 @@ Côté médecin, ajoutez une spécialité et une disponibilité à venir, puis c
 
 Depuis le menu public, choisissez **3. Consulter les médecins à proximité**. Saisissez une latitude, une longitude et un rayon en kilomètres. Les médecins ayant un créneau libre sont affichés du plus proche au plus éloigné, à vol d’oiseau.
 
+L’espace patient propose la même recherche avec **p**, et la recherche par spécialité avec **m**. Depuis le menu public, **5. Consulter les spécialités** affiche le catalogue de la plateforme.
+
 ## Ajouter une user story
 
 1. Compléter les objets et les règles dans `src/model/`.

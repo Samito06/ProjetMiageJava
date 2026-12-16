@@ -42,6 +42,7 @@ public class PatientView {
         System.out.println("r. Prendre rendez-vous");
         System.out.println("a. Annuler un rendez-vous");
         System.out.println("m. Voir les médecins d'une spécialité");
+        System.out.println("p. Rechercher des médecins autour de moi");
         System.out.println("0. Se déconnecter");
         return vue.demanderTexte("Votre choix").strip();
     }
