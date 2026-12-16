@@ -1,36 +1,59 @@
 package controller;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 import model.paiement.Paiement;
 import model.paiement.PaiementSimule;
+import model.rendezvous.RendezVous;
+import model.rendezvous.StatutRdv;
 import model.utilisateur.Consentement;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
+import persistence.JsonStorage;
+import persistence.RendezVousStorage;
 import view.PatientView;
+import view.RendezVousView;
 
 /** Espace patient : reçoit les choix du patient et appelle le modèle. */
 public class PatientController {
     private final PatientView vue;
     private final Paiement paiement;
+    private final RendezVousStorage rendezVous;
+    private final RendezVousController rendezVousController;
 
     public PatientController(PatientView vue) {
         this.vue = vue;
         this.paiement = new PaiementSimule(); // aucun vrai paiement en phase 1
+        // Les rendez-vous sont sauvegardés dans leur propre fichier ; les médecins sont lus dans le fichier des comptes
+        this.rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
+        JsonStorage comptes = new JsonStorage(Path.of("data/json/utilisateurs.json"));
+        this.rendezVousController = new RendezVousController(new RendezVousView(vue.getAccueilView()),
+                comptes, rendezVous, paiement);
     }
 
     // Boucle de l'espace patient, jusqu'à la déconnexion (choix 0)
     public void ouvrirEspace(Patient patient) {
         // "patient" peut changer d'objet : souscrire ou résilier renvoie un nouveau patient
+        rendezVousController.chargerHistorique(patient); // l'historique est relu depuis le fichier
         boolean continuer = true;
         while (continuer) {
             try {
                 String choix = vue.demanderChoix(patient);
-                if (choix.equals("0")) {
+                if (choix.equalsIgnoreCase("r")) {          // US.P.S.4
+                    rendezVousController.prendreRendezVous(patient);
+                } else if (choix.equalsIgnoreCase("a")) {   // US.P.S.5 et US.P.S.8
+                    rendezVousController.annulerRendezVous(patient);
+                } else if (choix.equalsIgnoreCase("m")) {   // US.P.S.2
+                    rendezVousController.consulterMedecinsParSpecialite();
+                } else if (choix.equals("0")) {
                     vue.afficherMessage("Tu es déconnecté.");
                     continuer = false;
                 } else if (patient instanceof PatientSantePlus) {
@@ -89,11 +112,18 @@ public class PatientController {
             case "5": // US.P.S+.2 : configurer mon compte et mes consentements
                 configurerCompte(patient);
                 return patient;
-            case "6": // US.P.S+.9 : paiement automatique (simulation, en attendant les vraies consultations)
-                simulerPaiementAutomatique(patient);
+            case "6": // US.P.S+.9 : paiement automatique du reste à charge d'un rendez-vous
+                try {
+                    simulerPaiementAutomatique(patient);
+                } catch (IOException erreur) {
+                    vue.afficherMessage("Impossible d'enregistrer le paiement : " + erreur.getMessage());
+                }
                 return patient;
             case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
                 vue.afficherConfigurationCompte(patient);
+                return patient;
+            case "8": // US.P.S+.7 : mes documents (factures)
+                vue.afficherDocuments(patient);
                 return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
@@ -111,15 +141,38 @@ public class PatientController {
     }
 
     // ===== US.P.S+.9 : paiement automatique =====
-    // Les consultations n'existent pas encore : on saisit les montants à la main pour tester.
-    // Plus tard, la consultation appellera directement patient.payerResteACharge(...).
-    private void simulerPaiementAutomatique(PatientSantePlus patient) {
+    // Le patient choisit un de ses rendez-vous, puis le reste à charge est prélevé automatiquement.
+    // Le prix et le remboursement sont encore saisis à la main : les honoraires du médecin (US.M.04)
+    // et le remboursement sécu/mutuelle ne sont pas encore dans l'appli.
+    private void simulerPaiementAutomatique(PatientSantePlus patient) throws IOException {
+        // Les rendez-vous pas annulés et pas encore payés
+        List<RendezVous> aPayer = new ArrayList<>();
+        for (RendezVous rdv : patient.consulterHistorique()) {
+            if (rdv.getStatut() != StatutRdv.ANNULE && rdv.getMontantPaye().compareTo(BigDecimal.ZERO) == 0) {
+                aPayer.add(rdv);
+            }
+        }
+        vue.afficherListeRendezVous("Rendez-vous à régler", aPayer);
+        if (aPayer.isEmpty()) {
+            return;
+        }
+        int numero = lireNombre(vue.demanderTexte("Numéro du rendez-vous (0 pour revenir)"));
+        if (numero == 0) {
+            return;
+        }
+        if (numero < 1 || numero > aPayer.size()) {
+            throw new IllegalArgumentException("Numéro inexistant.");
+        }
+        RendezVous rdv = aPayer.get(numero - 1);
+
         BigDecimal prix = lireMontant(vue.demanderTexte("Prix de la consultation, dépassements inclus (€)"));
         BigDecimal rembourse = lireMontant(vue.demanderTexte("Montant remboursé par la sécu et la mutuelle (€)"));
         BigDecimal preleve = patient.payerResteACharge(prix, rembourse, paiement);
         if (preleve.compareTo(BigDecimal.ZERO) == 0) {
             vue.afficherMessage("Tout est remboursé : rien à payer.");
         } else {
+            rdv.enregistrerPaiement(preleve); // le rendez-vous payé devient une facture (US.P.S+.7)
+            rendezVous.enregistrer(rdv);
             vue.afficherMessage("Reste à charge de " + preleve + " € réglé automatiquement. Rien à avancer au cabinet !");
         }
         vue.afficherMessage("Total déjà réglé automatiquement : " + patient.totalPaiementsAutomatiques() + " €");
@@ -205,7 +258,7 @@ public class PatientController {
     }
 
     // "1" -> lundi, ..., "7" -> dimanche
-    private DayOfWeek lireJour(String saisie) {
+    static DayOfWeek lireJour(String saisie) {
         int numero = lireNombre(saisie);
         if (numero < 1 || numero > 7) {
             throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");
@@ -214,7 +267,7 @@ public class PatientController {
     }
 
     // Accepte "09:00", "9:00", "9h00", "9h" ou "9"
-    private LocalTime lireHeure(String saisie) {
+    static LocalTime lireHeure(String saisie) {
         String texte = saisie.strip().toLowerCase().replace("h", ":");
         if (!texte.contains(":")) {
             texte = texte + ":"; // "9" devient "9:"
@@ -232,7 +285,7 @@ public class PatientController {
         }
     }
 
-    private int lireNombre(String saisie) {
+    private static int lireNombre(String saisie) {
         try {
             return Integer.parseInt(saisie.strip());
         } catch (NumberFormatException erreur) {
