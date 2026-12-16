@@ -181,7 +181,7 @@ public class PatientController {
     }
 
     // Accepte "25", "25.50" ou "25,50" (virgule à la française)
-    private BigDecimal lireMontant(String saisie) {
+    static BigDecimal lireMontant(String saisie) {
         BigDecimal montant;
         try {
             montant = new BigDecimal(saisie.strip().replace(",", "."));

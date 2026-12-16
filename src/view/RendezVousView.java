@@ -74,6 +74,9 @@ public class RendezVousView {
                 texte += ", ";
             }
             texte += specialite.getLibelle();
+            if (specialite.getHonoraires() != null) {
+                texte += " (" + specialite.getHonoraires() + " €)"; // US.M.04
+            }
         }
         return texte;
     }

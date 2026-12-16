@@ -40,6 +40,7 @@ public class AccueilView {
             System.out.println("3. Gérer mes spécialités");
             System.out.println("4. Fournir un diplôme ou une certification");
             System.out.println("5. Définir mes disponibilités");
+            System.out.println("6. Définir mes honoraires");
         }
         System.out.println("0. Quitter");
         return lireChoix();
