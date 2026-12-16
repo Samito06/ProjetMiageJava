@@ -1,10 +1,12 @@
 package controller;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import persistence.JsonStorage;
@@ -112,12 +114,63 @@ public class MedecinController {
         return -1;
     }
 
+    // US.M.03 : ajouter un horaire de disponibilité à l'une de ses spécialités.
+    public void definirDisponibilites(Medecin medecin) {
+        List<Specialite> specialites = medecin.getSpecialites();
+        List<String> libelles = new ArrayList<>();
+        for (Specialite specialite : specialites) {
+            libelles.add(specialite.getLibelle() + " " + specialite.getDisponibilites());
+        }
+        if (libelles.isEmpty()) {
+            vue.afficherMessage("Ajoutez d'abord une spécialité.");
+            return;
+        }
+        int numero = choisir("Spécialité et disponibilités actuelles", libelles);
+        if (numero < 0) {
+            return;
+        }
+        try {
+            LocalDate jour = RendezVousController.lireDate(vue.demanderTexte("Date (JJ/MM/AAAA)"));
+            Creneau disponibilite = new Creneau(
+                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"))),
+                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"))));
+            medecin.ajouterDisponibilite(specialites.get(numero), disponibilite);
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Disponibilité ajoutée : " + disponibilite + ".");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
+    // US.M.06 : fournir un diplôme ou une certification à faire vérifier par la modération.
+    public void fournirCertification(Medecin medecin) {
+        List<String> fournies = medecin.getCertifications();
+        vue.afficherMessage("Documents fournis : " + (fournies.isEmpty() ? "aucun" : String.join(", ", fournies)));
+        try {
+            String document = vue.demanderTexte("Diplôme ou certification, ex. Doctorat (vide pour annuler)").strip();
+            if (document.isEmpty()) {
+                return;
+            }
+            medecin.fournirCertifications(List.of(document));
+            if (sauvegarder(medecin)) {
+                vue.afficherMessage("Document transmis à la modération pour vérification.");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
     private boolean sauvegarder(Medecin medecin) {
         try {
-            stockage.enregistrerSpecialites(medecin);
+            stockage.enregistrerMedecin(medecin);
             return true;
         } catch (IOException | IllegalStateException erreur) {
-            vue.afficherMessage("Impossible d'enregistrer vos spécialités : " + erreur.getMessage());
+            vue.afficherMessage("Impossible d'enregistrer vos modifications : " + erreur.getMessage());
             return false;
         }
     }

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import model.rendezvous.Creneau;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Patient;
@@ -40,6 +42,8 @@ public class JsonStorage {
             + champ("empreinteMotDePasse")
             // Champ facultatif : les comptes enregistrés avant US.M.01 ne l'ont pas.
             + "(?:,\\s*\"specialites\"\\s*:\\s*(?<specialites>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"certifications\"\\s*:\\s*(?<certifications>" + LISTE + ")\\s*)?"
+            + "(?:,\\s*\"disponibilites\"\\s*:\\s*(?<disponibilites>" + LISTE + ")\\s*)?"
             + "\\}\\s*");
     private static final Pattern ELEMENT = Pattern.compile(CHAINE);
     private static final Pattern ECHAPPEMENT = Pattern.compile("\\\\(u[0-9a-fA-F]{4}|.)");
@@ -56,24 +60,19 @@ public class JsonStorage {
     }
 
     public void ajouterCompte(Utilisateur compte, String type, String empreinte) throws IOException {
-        List<String> specialites = compte instanceof Medecin ? List.of() : null;
+        Medecin medecin = compte instanceof Medecin m ? m : null;
         modifier(comptes -> {
             if (chercherCompte(comptes, compte.getEmail()) != null) {
                 throw new IllegalArgumentException("Cette adresse e-mail est déjà utilisée.");
             }
             comptes.add(enregistrement(compte.getId().toString(), type, compte.getNom(), compte.getPrenom(),
-                    compte.getDateNaissance().toString(), compte.getEmail(), empreinte, specialites));
+                    compte.getDateNaissance().toString(), compte.getEmail(), empreinte, medecin));
         });
     }
 
-    // US.M.01 : remplace les spécialités enregistrées du médecin par celles qu'il a actuellement.
-    public void enregistrerSpecialites(Medecin medecin) throws IOException {
+    // US.M.01, US.M.03, US.M.06 : réécrit les spécialités, disponibilités et certifications du médecin.
+    public void enregistrerMedecin(Medecin medecin) throws IOException {
         String id = medecin.getId().toString();
-        List<String> libelles = new ArrayList<>();
-        for (Specialite specialite : medecin.getSpecialites()) {
-            libelles.add(specialite.getLibelle());
-        }
-
         modifier(comptes -> {
             for (int i = 0; i < comptes.size(); i++) {
                 Matcher champs = lireChamps(comptes.get(i));
@@ -81,7 +80,7 @@ public class JsonStorage {
                     comptes.set(i, enregistrement(id, lireChaine(champs.group("type")),
                             lireChaine(champs.group("nom")), lireChaine(champs.group("prenom")),
                             lireChaine(champs.group("dateNaissance")), lireChaine(champs.group("email")),
-                            lireChaine(champs.group("empreinteMotDePasse")), libelles));
+                            lireChaine(champs.group("empreinteMotDePasse")), medecin));
                     return;
                 }
             }
@@ -209,11 +208,20 @@ public class JsonStorage {
                 utilisateur = new Patient(id, nom, prenom, naissance, email);
             } else if (type.equals("MEDECIN")) {
                 Medecin medecin = new Medecin(id, nom, prenom, naissance, email);
-                String specialites = lecteur.group("specialites");
-                if (specialites != null) {
-                    Matcher element = ELEMENT.matcher(specialites);
-                    while (element.find()) {
-                        medecin.ajouterSpecialite(Specialite.creer(lireChaine(element.group())));
+                for (String libelle : lireListe(lecteur.group("specialites"))) {
+                    medecin.ajouterSpecialite(Specialite.creer(libelle));
+                }
+                medecin.fournirCertifications(lireListe(lecteur.group("certifications")));
+                for (String horaire : lireListe(lecteur.group("disponibilites"))) {
+                    String[] p = horaire.split(";"); // spécialité;début;fin
+                    if (p.length != 3) {
+                        continue; // ancien format (jour de la semaine) : ignoré
+                    }
+                    Creneau creneau = new Creneau(LocalDateTime.parse(p[1]), LocalDateTime.parse(p[2]));
+                    for (Specialite specialite : medecin.getSpecialites()) {
+                        if (specialite.getLibelle().equals(p[0]) && creneau.estAVenir()) {
+                            medecin.ajouterDisponibilite(specialite, creneau);
+                        }
                     }
                 }
                 utilisateur = medecin;
@@ -229,9 +237,29 @@ public class JsonStorage {
         }
     }
 
-    /** Écrit un compte sur une ligne. Sans spécialités (null), le champ est omis, comme pour un patient. */
+    /** Lit un tableau JSON de chaînes ; un champ absent (null) donne une liste vide. */
+    private static List<String> lireListe(String json) {
+        List<String> elements = new ArrayList<>();
+        if (json != null) {
+            Matcher element = ELEMENT.matcher(json);
+            while (element.find()) {
+                elements.add(lireChaine(element.group()));
+            }
+        }
+        return elements;
+    }
+
+    private static String ecrireListe(List<String> valeurs) {
+        List<String> elements = new ArrayList<>();
+        for (String valeur : valeurs) {
+            elements.add(chaine(valeur));
+        }
+        return "[" + String.join(", ", elements) + "]";
+    }
+
+    /** Écrit un compte sur une ligne. Sans médecin (null), les champs du médecin sont omis. */
     private static String enregistrement(String id, String type, String nom, String prenom, String dateNaissance,
-                                         String email, String empreinte, List<String> specialites) {
+                                         String email, String empreinte, Medecin medecin) {
         String json = "{\"id\": " + chaine(id)
                 + ", \"type\": " + chaine(type)
                 + ", \"nom\": " + chaine(nom)
@@ -239,12 +267,19 @@ public class JsonStorage {
                 + ", \"dateNaissance\": " + chaine(dateNaissance)
                 + ", \"email\": " + chaine(email)
                 + ", \"empreinteMotDePasse\": " + chaine(empreinte);
-        if (specialites != null) {
-            List<String> elements = new ArrayList<>();
-            for (String libelle : specialites) {
-                elements.add(chaine(libelle));
+        if (medecin != null) {
+            List<String> libelles = new ArrayList<>();
+            List<String> disponibilites = new ArrayList<>();
+            for (Specialite specialite : medecin.getSpecialites()) {
+                libelles.add(specialite.getLibelle());
+                for (Creneau d : specialite.getDisponibilites()) {
+                    disponibilites.add(String.join(";", specialite.getLibelle(),
+                            d.getDebut().toString(), d.getFin().toString()));
+                }
             }
-            json += ", \"specialites\": [" + String.join(", ", elements) + "]";
+            json += ", \"specialites\": " + ecrireListe(libelles)
+                    + ", \"certifications\": " + ecrireListe(medecin.getCertifications())
+                    + ", \"disponibilites\": " + ecrireListe(disponibilites);
         }
         return json + "}";
     }

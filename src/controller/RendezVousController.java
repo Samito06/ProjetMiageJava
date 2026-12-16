@@ -93,9 +93,11 @@ public class RendezVousController {
         Creneau creneau = Creneau.consultation(jour, heure);
         String motif = vue.demanderTexte("Motif de la consultation");
 
-        // 4. On vérifie que le médecin et le patient sont libres
-        // TODO quand US.M.03 sera dans main : vérifier aussi que le créneau est dans les disponibilités du médecin
+        // 4. On vérifie que le médecin est disponible (US.M.03) et que le médecin et le patient sont libres
         try {
+            if (!medecin.estDisponible(specialite, creneau)) {
+                throw new IllegalArgumentException("Le médecin n'est pas disponible à ce moment-là.");
+            }
             for (RendezVous rdv : stockage.lirePourMedecin(medecin.getId())) {
                 if (rdv.occupe(creneau)) {
                     throw new IllegalArgumentException("Ce créneau est déjà pris chez ce médecin.");
@@ -240,7 +242,7 @@ public class RendezVousController {
     }
 
     // "21/12/2026" -> une date
-    private LocalDate lireDate(String saisie) {
+    static LocalDate lireDate(String saisie) {
         try {
             // STRICT : une date qui n'existe pas (ex. 31/02) est refusée au lieu d'être corrigée
             return LocalDate.parse(saisie, DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT));
