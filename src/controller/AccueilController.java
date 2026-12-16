@@ -62,20 +62,21 @@ public class AccueilController {
     private boolean ouvrirEspacePersonnel(Utilisateur utilisateur) {
         // Un patient a son propre espace (US patient santé et santé+)
         if (utilisateur instanceof Patient) {
-            PatientController espacePatient = new PatientController(new PatientView(vue));
+            PatientController espacePatient = new PatientController(new PatientView(vue), utilisateurs);
             espacePatient.ouvrirEspace((Patient) utilisateur);
             return true;
         }
         // Une pharmacie a son propre espace (US.PH1 a US.PH4)
         if (utilisateur instanceof Pharmaceutique) {
             StockStorage stocks = new StockStorage(Path.of("data/pharmacies"));
-            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks).demarrer();
+            new PharmacieController(new PharmacieView(vue), (Pharmaceutique) utilisateur, stocks,
+                    utilisateurs).demarrer();
             return false;
         }
         while (true) {
             String choix = vue.demanderChoixEspacePersonnel(utilisateur);
             if (choix.equals("1")) {
-                vue.afficherConfigurationCompte(utilisateur);
+                utilisateurs.ouvrirConfigurationCompte(utilisateur);
             } else if (choix.equals("2")) {
                 vue.afficherMessage("Tu es déconnecté.");
                 return true;

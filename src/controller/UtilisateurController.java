@@ -39,6 +39,50 @@ public class UtilisateurController {
         return null;
     }
 
+    public void ouvrirConfigurationCompte(Utilisateur utilisateur) {
+        while (true) {
+            String choix = vue.demanderChoixConfigurationCompte(utilisateur);
+            if (choix.equals("0") || choix.isEmpty()) {
+                return;
+            }
+            if (choix.equals("1")) {
+                modifierProfil(utilisateur);
+            } else {
+                vue.afficherMessage("Choix invalide. Saisis 0 ou 1.");
+            }
+        }
+    }
+
+    private void modifierProfil(Utilisateur utilisateur) {
+        try {
+            vue.afficherMessage("Laisse un champ vide pour garder sa valeur actuelle.");
+            String nom = demanderNouvelleValeur("Nom", utilisateur.getNom());
+            String prenom = demanderNouvelleValeur("Prénom", utilisateur.getPrenom());
+            String date = demanderNouvelleValeur("Date de naissance (AAAA-MM-JJ)",
+                    utilisateur.getDateNaissance().toString());
+            String email = demanderNouvelleValeur("Adresse e-mail", utilisateur.getEmail());
+
+            utilisateur.modifierProfil(nom, prenom, LocalDate.parse(date), email, stockage);
+            vue.afficherMessage("Profil mis à jour.");
+        } catch (DateTimeParseException erreur) {
+            vue.afficherMessage("Date invalide. Utilise le format AAAA-MM-JJ.");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            vue.afficherMessage("Modification interrompue.");
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible d’enregistrer le profil : " + erreur.getMessage());
+        }
+    }
+
+    private String demanderNouvelleValeur(String libelle, String valeurActuelle) {
+        String saisie = vue.demanderTexte(libelle + " [" + valeurActuelle + "]").strip();
+        if (saisie.isEmpty()) {
+            return valeurActuelle;
+        }
+        return saisie;
+    }
+
     public void inscrire() {
         try {
             String nom = vue.demanderTexte("Nom");

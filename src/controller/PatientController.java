@@ -25,12 +25,14 @@ import view.RendezVousView;
 /** Espace patient : reçoit les choix du patient et appelle le modèle. */
 public class PatientController {
     private final PatientView vue;
+    private final UtilisateurController utilisateurs;
     private final Paiement paiement;
     private final RendezVousStorage rendezVous;
     private final RendezVousController rendezVousController;
 
-    public PatientController(PatientView vue) {
+    public PatientController(PatientView vue, UtilisateurController utilisateurs) {
         this.vue = vue;
+        this.utilisateurs = utilisateurs;
         this.paiement = new PaiementSimule(); // aucun vrai paiement en phase 1
         // Les rendez-vous sont sauvegardés dans leur propre fichier ; les médecins sont lus dans le fichier des comptes
         this.rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
@@ -83,7 +85,7 @@ public class PatientController {
                 vue.afficherHistorique(patient);
                 return patient;
             case "4": // US.U.I.2 (Yoann) : configuration du compte
-                vue.afficherConfigurationCompte(patient);
+                utilisateurs.ouvrirConfigurationCompte(patient);
                 return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
@@ -120,7 +122,7 @@ public class PatientController {
                 }
                 return patient;
             case "7": // US.U.I.2 (Yoann) : configuration du compte, en 7 car le 4 est déjà pris en santé+
-                vue.afficherConfigurationCompte(patient);
+                utilisateurs.ouvrirConfigurationCompte(patient);
                 return patient;
             case "8": // US.P.S+.7 : mes documents (factures)
                 vue.afficherDocuments(patient);

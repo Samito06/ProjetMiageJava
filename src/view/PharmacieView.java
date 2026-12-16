@@ -21,6 +21,7 @@ public class PharmacieView {
         System.out.println("2. Voir mon stock");
         System.out.println("3. Consulter une ordonnance");
         System.out.println("4. Délivrer une ordonnance");
+        System.out.println("5. Configuration du compte");
         System.out.println("0. Quitter");
         return console.demanderTexte("Votre choix").strip();
     }

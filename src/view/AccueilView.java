@@ -45,7 +45,7 @@ public class AccueilView {
         return lireChoix();
     }
 
-    public void afficherConfigurationCompte(Utilisateur utilisateur) {
+    public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {
         System.out.println();
         System.out.println("=== Configuration du compte ===");
         System.out.println("Nom : " + utilisateur.getNom());
@@ -59,7 +59,9 @@ public class AccueilView {
         } else {
             System.out.println("Profil : patient");
         }
-        lireChoix("Appuie sur Entrée pour revenir à ton espace");
+        System.out.println("1. Modifier mes informations personnelles");
+        System.out.println("0. Retour");
+        return lireChoix();
     }
 
     // US.M.01

@@ -55,10 +55,6 @@ public class PatientView {
         return vue.demanderTexte(libelle);
     }
 
-    public void afficherConfigurationCompte(Patient patient) {
-        vue.afficherConfigurationCompte(patient);
-    }
-
     public void afficherInfosAdministratives(PatientSantePlus patient) {
         System.out.println("IBAN : " + patient.getIbanMasque());
         System.out.println("N° de sécurité sociale : " + patient.getNumeroSecuMasque());
