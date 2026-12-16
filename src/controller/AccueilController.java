@@ -50,11 +50,14 @@ public class AccueilController {
                     // TODO US.P.S.4 : ouvrir le parcours de reservation.
                     vue.afficherMessage("Prise de rendez-vous : fonctionnalite a implementer.");
                     break;
+                case "5":
+                    medecins.consulterSpecialites();
+                    break;
                 case "0":
                     continuer = false;
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 a 4.");
+                    vue.afficherMessage("Choix invalide. Saisissez un nombre de 0 à 5.");
                     break;
             }
         }
@@ -65,7 +68,7 @@ public class AccueilController {
     private boolean ouvrirEspacePersonnel(Utilisateur utilisateur) {
         // Un patient a son propre espace (US patient santé et santé+)
         if (utilisateur instanceof Patient) {
-            PatientController espacePatient = new PatientController(new PatientView(vue), utilisateurs);
+            PatientController espacePatient = new PatientController(new PatientView(vue), utilisateurs, medecins);
             espacePatient.ouvrirEspace((Patient) utilisateur);
             return true;
         }

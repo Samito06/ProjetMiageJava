@@ -36,6 +36,10 @@ public class MedecinController {
     private record ResultatRecherche(Medecin medecin, double distance, Creneau creneau) {
     }
 
+    public void consulterSpecialites() {
+        vue.afficherCatalogueSpecialites(Specialite.listerLibelles());
+    }
+
     public void consulterMedecinsProches() {
         try {
             Position depart = demanderPosition("de recherche");

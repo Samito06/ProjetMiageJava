@@ -29,6 +29,7 @@ public class AccueilView {
         System.out.println("2. Se connecter");
         System.out.println("3. Consulter les médecins à proximité");
         System.out.println("4. Prendre rendez-vous");
+        System.out.println("5. Consulter les spécialités");
         System.out.println("0. Quitter");
         return lireChoix();
     }
@@ -49,6 +50,14 @@ public class AccueilView {
         }
         System.out.println("0. Quitter");
         return lireChoix();
+    }
+
+    public void afficherCatalogueSpecialites(List<String> specialites) {
+        System.out.println();
+        System.out.println("=== Spécialités proposées ===");
+        for (String specialite : specialites) {
+            System.out.println("- " + specialite);
+        }
     }
 
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
