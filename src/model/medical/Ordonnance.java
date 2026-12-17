@@ -1,5 +1,6 @@
 package model.medical;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,12 +21,17 @@ public class Ordonnance {
     // Toutes les ordonnances, retrouvables par leur id (sauvegardées par OrdonnanceStorage).
     private static final Map<Long, Ordonnance> ORDONNANCES = new HashMap<>();
     private static long dernierId = 0;
+    // Code secret donné au patient (comme le QR code de l'ordonnance numérique) :
+    // la pharmacie et le laboratoire ne peuvent ouvrir une ordonnance qu'avec ce code.
+    private static final String CARACTERES = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans 0/O, 1/I/L
+    private static final SecureRandom HASARD = new SecureRandom();
 
     private final long id;
     // RGPD : seulement l'identifiant du patient, aucune autre donnée personnelle.
     private final UUID idPatient;
     private final UUID idMedecin; // prescripteur, qui reçoit les résultats (US.M.10)
     private final LocalDate date;
+    private final String code;
     private final List<String> medicaments = new ArrayList<>();
     private final List<String> medicamentsDelivres = new ArrayList<>();
     private final List<String> specialistes = new ArrayList<>();
@@ -33,10 +39,10 @@ public class Ordonnance {
     private final List<String> resultatsAnalyses = new ArrayList<>();
 
     public Ordonnance(UUID idPatient, UUID idMedecin) {
-        this(dernierId + 1, idPatient, idMedecin, LocalDate.now());
+        this(dernierId + 1, idPatient, idMedecin, LocalDate.now(), null);
     }
 
-    private Ordonnance(long id, UUID idPatient, UUID idMedecin, LocalDate date) {
+    private Ordonnance(long id, UUID idPatient, UUID idMedecin, LocalDate date, String code) {
         if (idPatient == null) {
             throw new IllegalArgumentException("Une ordonnance doit être associée à un patient.");
         }
@@ -44,15 +50,17 @@ public class Ordonnance {
         this.idPatient = idPatient;
         this.idMedecin = idMedecin;
         this.date = date;
+        this.code = (code == null || trouverParCode(code) != null) ? genererCode() : normaliser(code);
         dernierId = Math.max(dernierId, id);
         ORDONNANCES.put(id, this);
     }
 
     // Recrée une ordonnance lue dans le fichier de sauvegarde.
-    public static Ordonnance restaurer(long id, UUID idPatient, UUID idMedecin, LocalDate date, List<String> medicaments,
-                                       List<String> delivres, List<String> analyses, List<String> specialistes,
-                                       List<String> resultats) {
-        Ordonnance ordonnance = new Ordonnance(id, idPatient, idMedecin, date);
+    // code absent (ordonnance sauvegardée avant l'ajout des codes) : un nouveau code est créé.
+    public static Ordonnance restaurer(long id, String code, UUID idPatient, UUID idMedecin, LocalDate date,
+                                       List<String> medicaments, List<String> delivres, List<String> analyses,
+                                       List<String> specialistes, List<String> resultats) {
+        Ordonnance ordonnance = new Ordonnance(id, idPatient, idMedecin, date, code);
         medicaments.forEach(ordonnance::ajouterMedicament);
         delivres.forEach(ordonnance::marquerDelivre);
         analyses.forEach(ordonnance::ajouterAnalyse);
@@ -117,6 +125,43 @@ public class Ordonnance {
 
     public static Ordonnance trouver(long id) {
         return ORDONNANCES.get(id);
+    }
+
+    // Pharmacie et laboratoire : on retrouve l'ordonnance seulement avec son code secret.
+    public static Ordonnance trouverParCode(String code) {
+        if (code == null) {
+            return null;
+        }
+        String cherche = normaliser(code);
+        for (Ordonnance ordonnance : ORDONNANCES.values()) {
+            if (ordonnance.code.equals(cherche)) {
+                return ordonnance;
+            }
+        }
+        return null;
+    }
+
+    // "a7k2 9qxm" ou "A7K2-9QXM" -> "A7K2-9QXM"
+    private static String normaliser(String code) {
+        String brut = code.toUpperCase().replaceAll("[^A-Z0-9]", "");
+        return brut.length() == 8 ? brut.substring(0, 4) + "-" + brut.substring(4) : brut;
+    }
+
+    // 8 caractères tirés au hasard (31^8 possibilités, impossible à deviner), ex. "A7K2-9QXM".
+    private static String genererCode() {
+        String code;
+        do {
+            StringBuilder brut = new StringBuilder();
+            for (int i = 0; i < 8; i++) {
+                brut.append(CARACTERES.charAt(HASARD.nextInt(CARACTERES.length())));
+            }
+            code = normaliser(brut.toString());
+        } while (trouverParCode(code) != null);
+        return code;
+    }
+
+    public String getCode() {
+        return code;
     }
 
     public boolean ajouterMedicament(String nom) {

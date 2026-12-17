@@ -19,6 +19,7 @@ import model.rendezvous.StatutRdv;
 import model.specialite.Specialite;
 import model.utilisateur.Medecin;
 import model.utilisateur.Position;
+import persistence.BaseMedicaments;
 import persistence.JsonStorage;
 import persistence.OrdonnanceStorage;
 import persistence.RendezVousStorage;
@@ -324,7 +325,7 @@ public class MedecinController {
             if (numero < 0) {
                 return;
             }
-            List<String> medicaments = saisirListe("Médicament");
+            List<String> medicaments = saisirMedicaments();
             List<String> analyses = saisirListe("Analyse à réaliser, ex. Glycémie"); // US.M.17
             Map<Medecin, String> specialistes = new LinkedHashMap<>();
             int choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
@@ -355,6 +356,7 @@ public class MedecinController {
                     + " : médicaments " + ordonnance.getMedicaments()
                     + ", analyses " + ordonnance.getAnalyses()
                     + ", spécialistes " + ordonnance.getSpecialistes() + ".");
+            vue.afficherMessage("Code de l'ordonnance à donner au patient : " + ordonnance.getCode());
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         } catch (IOException erreur) {
@@ -459,6 +461,34 @@ public class MedecinController {
     }
 
     // Saisit des éléments un par un jusqu'à une ligne vide.
+    // US.M.09 : chaque médicament est choisi dans la base publique des médicaments (dossier juridique, rubrique m),
+    // pour que la pharmacie retrouve exactement le même nom.
+    private List<String> saisirMedicaments() {
+        List<String> medicaments = new ArrayList<>();
+        BaseMedicaments base;
+        try {
+            base = BaseMedicaments.officielle();
+        } catch (IOException erreur) {
+            vue.afficherMessage("Base publique des médicaments introuvable (" + BaseMedicaments.FICHIER
+                    + ") : ordonnance sans médicament.");
+            return medicaments;
+        }
+        String recherche = vue.demanderTexte("Médicament à rechercher, ex. doliprane 1000 (vide pour terminer)").strip();
+        while (!recherche.isEmpty()) {
+            List<String> trouves = base.rechercher(recherche, 20);
+            if (trouves.isEmpty()) {
+                vue.afficherMessage("Aucun médicament de la base publique ne correspond à « " + recherche + " ».");
+            } else {
+                int numero = choisir("Médicaments trouvés (20 au plus, précisez la recherche si besoin)", trouves);
+                if (numero >= 0 && !medicaments.contains(trouves.get(numero))) {
+                    medicaments.add(trouves.get(numero));
+                }
+            }
+            recherche = vue.demanderTexte("Médicament à rechercher, ex. doliprane 1000 (vide pour terminer)").strip();
+        }
+        return medicaments;
+    }
+
     private List<String> saisirListe(String libelle) {
         List<String> elements = new ArrayList<>();
         String saisie = vue.demanderTexte(libelle + " (vide pour terminer)").strip();

@@ -11,3 +11,5 @@
 #/data/rendezvous/
 # Decisions de moderation (donnees locales)
 #/data/moderation/
+# Base publique des medicaments : a telecharger (voir README)
+/ressources/CIS_bdpm.txt
