@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import model.paiement.Paiement;
+import model.medical.Ordonnance;
 import model.rendezvous.RendezVous;
 
 /** Patient santé (compte gratuit). */
@@ -27,11 +28,35 @@ public class Patient extends Utilisateur {
         System.out.println("Vous êtes maintenant santé+");
         // le nouveau patient santé+ garde la même identité (id, nom, prénom, date de naissance, email)
         PatientSantePlus patientSantePlus = new PatientSantePlus(getId(), getNom(), getPrenom(), getDateNaissance(), getEmail());
+        transmettreConsentements(patientSantePlus);
         // ... et garde aussi son historique de rendez-vous
         for (RendezVous rdv : rendezVous) {
             patientSantePlus.ajouterRendezVous(rdv);
         }
         return patientSantePlus;
+    }
+
+    @Override
+    public String consulterDonneesPersonnelles() {
+        StringBuilder donnees = new StringBuilder(super.consulterDonneesPersonnelles());
+        donnees.append("\nRendez-vous\n");
+        for (RendezVous rdv : consulterHistorique()) {
+            donnees.append("- ").append(rdv).append(" | Montant payé : ").append(rdv.getMontantPaye())
+                    .append(" EUR | Montant dû : ").append(rdv.getMontantDu()).append(" EUR\n");
+        }
+        donnees.append("\nOrdonnances\n");
+        for (Ordonnance ordonnance : Ordonnance.toutes()) {
+            if (getId().equals(ordonnance.getIdPatient())) {
+                donnees.append("- Ordonnance ").append(ordonnance.getId())
+                        .append(" du ").append(ordonnance.getDate()).append('\n');
+                donnees.append("  Médicaments : ").append(ordonnance.getMedicaments()).append('\n');
+                donnees.append("  Médicaments délivrés : ").append(ordonnance.getMedicamentsDelivres()).append('\n');
+                donnees.append("  Spécialistes : ").append(ordonnance.getSpecialistes()).append('\n');
+                donnees.append("  Analyses : ").append(ordonnance.getAnalyses()).append('\n');
+                donnees.append("  Résultats : ").append(ordonnance.getResultatsAnalyses()).append('\n');
+            }
+        }
+        return donnees.toString();
     }
 
     // ===== US.P.S.6 : historique des rendez-vous =====

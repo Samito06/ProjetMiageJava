@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.NoSuchElementException;
 
+import model.utilisateur.Consentement;
 import model.utilisateur.Utilisateur;
 import model.utilisateur.Utilisateur.Role;
 import persistence.JsonStorage;
@@ -52,9 +54,66 @@ public class UtilisateurController {
                 if (supprimerCompte(utilisateur)) {
                     return true;
                 }
+            } else if (choix.equals("3")) {
+                ouvrirDonneesPersonnelles(utilisateur);
             } else {
-                vue.afficherMessage("Choix invalide. Saisis 0, 1 ou 2.");
+                vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
             }
+        }
+    }
+
+    private void ouvrirDonneesPersonnelles(Utilisateur utilisateur) {
+        while (true) {
+            String choix = vue.demanderChoixDonneesPersonnelles();
+            switch (choix) {
+                case "0":
+                    return;
+                case "1":
+                    vue.afficherMessage(utilisateur.consulterDonneesPersonnelles());
+                    break;
+                case "2":
+                    try {
+                        vue.afficherMessage("Export enregistré dans " + stockage.exporterDonneesPersonnelles(utilisateur));
+                    } catch (IOException erreur) {
+                        vue.afficherMessage("Impossible d’exporter les données : " + erreur.getMessage());
+                    }
+                    break;
+                case "3":
+                    ouvrirConsentements(utilisateur);
+                    break;
+                default:
+                    vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
+            }
+        }
+    }
+
+    private void ouvrirConsentements(Utilisateur utilisateur) {
+        List<Consentement> proposes = utilisateur.consentementsProposes();
+        while (true) {
+            String choix = vue.demanderChoixConsentement(utilisateur, proposes);
+            if (choix.equals("0")) {
+                return;
+            }
+            try {
+                int numero = Integer.parseInt(choix);
+                if (numero < 1 || numero > proposes.size()) {
+                    vue.afficherMessage("Numéro de consentement inexistant.");
+                } else {
+                    changerConsentement(utilisateur, proposes.get(numero - 1));
+                }
+            } catch (NumberFormatException erreur) {
+                vue.afficherMessage("Saisis le numéro d’un consentement ou 0 pour revenir.");
+            }
+        }
+    }
+
+    public void changerConsentement(Utilisateur utilisateur, Consentement consentement) {
+        boolean nouveauChoix = !utilisateur.aConsenti(consentement);
+        try {
+            utilisateur.modifierConsentement(consentement, nouveauChoix, stockage);
+            vue.afficherMessage(nouveauChoix ? "Consentement donné." : "Consentement retiré.");
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible d’enregistrer le consentement : " + erreur.getMessage());
         }
     }
 

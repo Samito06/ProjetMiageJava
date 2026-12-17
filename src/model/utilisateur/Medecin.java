@@ -29,6 +29,28 @@ public class Medecin extends Utilisateur {
         return positionCabinet;
     }
 
+    @Override
+    public String consulterDonneesPersonnelles() {
+        StringBuilder donnees = new StringBuilder(super.consulterDonneesPersonnelles());
+        donnees.append("\nInformations professionnelles\n");
+        donnees.append("Certifications : ").append(certifications).append('\n');
+        if (adresseCabinet != null) {
+            donnees.append("Adresse du cabinet : ").append(adresseCabinet).append('\n');
+        }
+        if (positionCabinet != null) {
+            donnees.append("Position du cabinet : ").append(positionCabinet.latitude())
+                    .append(", ").append(positionCabinet.longitude()).append('\n');
+        }
+        for (Specialite specialite : specialites) {
+            donnees.append("- ").append(specialite.getLibelle()).append('\n');
+            if (specialite.getHonoraires() != null) {
+                donnees.append("  Honoraires : ").append(specialite.getHonoraires()).append(" EUR\n");
+            }
+            donnees.append("  Disponibilités : ").append(specialite.getDisponibilites()).append('\n');
+        }
+        return donnees.toString();
+    }
+
     public void definirPositionCabinet(Position position) {
         positionCabinet = position;
     }

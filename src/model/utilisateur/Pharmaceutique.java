@@ -12,6 +12,13 @@ import model.medical.Ordonnance;
 
 /** Pharmacie : medicaments, stock et delivrance des ordonnances (US.PH1 a US.PH4). */
 public class Pharmaceutique extends Utilisateur {
+    @Override
+    public String consulterDonneesPersonnelles() {
+        return super.consulterDonneesPersonnelles()
+                + "\nPharmacie : " + getNomPharmacie()
+                + "\nAdresse de la pharmacie : " + getAdresse() + "\n";
+    }
+
     private String nomPharmacie;
     private String adresse;
     private final Map<String, Integer> stock = new HashMap<>();                  // medicament -> quantite

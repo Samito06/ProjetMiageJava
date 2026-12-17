@@ -8,6 +8,7 @@ import java.util.Scanner;
 
 import model.rendezvous.Creneau;
 import model.specialite.Specialite;
+import model.utilisateur.Consentement;
 import model.utilisateur.Medecin;
 import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
@@ -114,6 +115,30 @@ public class AccueilView {
         }
         System.out.println("1. Modifier mes informations personnelles");
         System.out.println("2. Supprimer mon compte et demander l’effacement de mes données");
+        System.out.println("3. Données personnelles et consentements");
+        System.out.println("0. Retour");
+        return lireChoix();
+    }
+
+    public String demanderChoixDonneesPersonnelles() {
+        System.out.println();
+        System.out.println("=== Données personnelles et consentements ===");
+        System.out.println("1. Consulter mes données");
+        System.out.println("2. Exporter mes données");
+        System.out.println("3. Modifier mes consentements");
+        System.out.println("0. Retour");
+        return lireChoix();
+    }
+
+    public String demanderChoixConsentement(Utilisateur utilisateur, List<Consentement> proposes) {
+        System.out.println();
+        System.out.println("=== Mes consentements ===");
+        for (int i = 0; i < proposes.size(); i++) {
+            Consentement consentement = proposes.get(i);
+            String etat = utilisateur.aConsenti(consentement) ? "oui" : "non";
+            System.out.println((i + 1) + ". " + consentement.getDescription() + " [" + etat + "]");
+        }
+        System.out.println("Choisis un numéro pour donner ou retirer le consentement.");
         System.out.println("0. Retour");
         return lireChoix();
     }
