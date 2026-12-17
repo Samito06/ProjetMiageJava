@@ -52,6 +52,7 @@ public class AccueilView {
             System.out.println("8. Renseigner l'adresse et la position du cabinet");
             System.out.println("9. Mes résultats d'analyses");
             System.out.println("10. Consulter mon agenda");
+            System.out.println("11. Annulations tardives et blocages");
         }
         System.out.println("0. Quitter");
         return lireChoix();

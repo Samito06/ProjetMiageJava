@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -29,6 +30,7 @@ public class MedecinController {
     private final AccueilView vue;
     private final JsonStorage stockage;
     private final RendezVousStorage rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
+    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final OrdonnanceStorage ordonnances = new OrdonnanceStorage(Path.of("data/json/ordonnances.json"));
 
     public MedecinController(AccueilView vue, JsonStorage stockage) {
@@ -386,6 +388,63 @@ public class MedecinController {
             }
         } catch (IOException erreur) {
             vue.afficherMessage("Impossible de lire vos rendez-vous : " + erreur.getMessage());
+        }
+    }
+
+    // Blocage après une annulation tardive : c'est le médecin qui décide, avec une date de fin ;
+    // le patient peut contester, et la contestation revient ici.
+    private List<RendezVous> blocagesAExaminer(Medecin medecin) throws IOException {
+        List<RendezVous> aExaminer = new ArrayList<>();
+        for (RendezVous rdv : rendezVous.lirePourMedecin(medecin.getId())) {
+            if (rdv.estADecider() || (rdv.estConteste() && rdv.estBloquant())) {
+                aExaminer.add(rdv);
+            }
+        }
+        return aExaminer;
+    }
+
+    // Prévient le médecin à sa connexion.
+    public void signalerAnnulationsTardives(Medecin medecin) {
+        try {
+            int nombre = blocagesAExaminer(medecin).size();
+            if (nombre > 0) {
+                vue.afficherMessage("Vous avez " + nombre + " annulation(s) tardive(s) ou contestation(s) à examiner (choix 11).");
+            }
+        } catch (IOException erreur) {
+            // Rien à signaler si les rendez-vous ne peuvent pas être lus ; le choix 11 affichera l'erreur.
+        }
+    }
+
+    public void deciderBlocages(Medecin medecin) {
+        try {
+            List<RendezVous> aExaminer = blocagesAExaminer(medecin);
+            if (aExaminer.isEmpty()) {
+                vue.afficherMessage("Aucune annulation tardive à examiner.");
+                return;
+            }
+            List<String> libelles = new ArrayList<>();
+            for (RendezVous rdv : aExaminer) {
+                libelles.add(rdv.getCreneau() + " - " + rdv.getMotif() + (rdv.estConteste()
+                        ? " - blocage jusqu'au " + rdv.getBloqueJusquau().format(FORMAT_DATE) + " CONTESTÉ par le patient"
+                        : " - annulé tardivement"));
+            }
+            int numero = choisir("Annulation à examiner", libelles);
+            if (numero < 0) {
+                return;
+            }
+            String saisie = vue.demanderTexte("Bloquer ce patient jusqu'au (JJ/MM/AAAA, vide pour ne pas bloquer)").strip();
+            RendezVous rdv = aExaminer.get(numero);
+            rdv.deciderBlocage(saisie.isEmpty() ? null : RendezVousController.lireDate(saisie));
+            rendezVous.enregistrer(rdv);
+            vue.afficherMessage(rdv.estBloquant()
+                    ? "Patient bloqué jusqu'au " + rdv.getBloqueJusquau().format(FORMAT_DATE) + "."
+                    : "Patient non bloqué.");
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de lire ou d'enregistrer vos rendez-vous : " + erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : retour au menu.
         }
     }
 

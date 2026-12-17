@@ -1,6 +1,7 @@
 package model.rendezvous;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -22,7 +23,10 @@ public class RendezVous {
     private BigDecimal montantPaye = BigDecimal.ZERO;
     // US.P.S.8 : conséquences d'une annulation tardive
     private BigDecimal montantDu = BigDecimal.ZERO; // séance due à payer
-    private boolean bloquant = false;               // le médecin bloque le patient
+    // Le blocage est décidé par le médecin, avec une date de fin, et le patient peut le contester.
+    private boolean aDecider = false;               // annulation tardive signalée au médecin
+    private LocalDate bloqueJusquau;                // null : patient non bloqué
+    private boolean conteste = false;               // le patient conteste le blocage
 
     // US.P.S.4 : nouveau rendez-vous pris par le patient
     public RendezVous(UUID idPatient, UUID idMedecin, String nomMedecin, String specialite,
@@ -81,8 +85,27 @@ public class RendezVous {
         this.montantDu = montant;
     }
 
-    public void rendreBloquant() {
-        this.bloquant = true;
+    // Annulation tardive : le médecin est prévenu et décide lui-même du blocage.
+    public void signalerAnnulationTardive() {
+        aDecider = true;
+    }
+
+    // Décision du médecin : bloquer jusqu'à une date (dans le futur), ou ne pas bloquer (null).
+    public void deciderBlocage(LocalDate jusquau) {
+        if (jusquau != null && !jusquau.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("La date de fin du blocage doit être dans le futur.");
+        }
+        bloqueJusquau = jusquau;
+        aDecider = false;
+        conteste = false;
+    }
+
+    // Le patient conteste : le médecin devra réexaminer sa décision.
+    public void contester() {
+        if (!estBloquant()) {
+            throw new IllegalArgumentException("Aucun blocage en cours à contester.");
+        }
+        conteste = true;
     }
 
     // Le patient règle la séance due : il n'y a plus rien à payer
@@ -97,10 +120,15 @@ public class RendezVous {
     }
 
     // Pour relire depuis le fichier
-    public void restaurerPaiements(BigDecimal montantPaye, BigDecimal montantDu, boolean bloquant) {
+    public void restaurerPaiements(BigDecimal montantPaye, BigDecimal montantDu) {
         this.montantPaye = montantPaye;
         this.montantDu = montantDu;
-        this.bloquant = bloquant;
+    }
+
+    public void restaurerBlocage(boolean aDecider, LocalDate bloqueJusquau, boolean conteste) {
+        this.aDecider = aDecider;
+        this.bloqueJusquau = bloqueJusquau;
+        this.conteste = conteste;
     }
 
     // ----- Getters -----
@@ -144,8 +172,21 @@ public class RendezVous {
         return montantDu;
     }
 
+    // Bloqué tant que la date de fin n'est pas dépassée
     public boolean estBloquant() {
-        return bloquant;
+        return bloqueJusquau != null && !LocalDate.now().isAfter(bloqueJusquau);
+    }
+
+    public LocalDate getBloqueJusquau() {
+        return bloqueJusquau;
+    }
+
+    public boolean estADecider() {
+        return aDecider;
+    }
+
+    public boolean estConteste() {
+        return conteste;
     }
 
     // Pour l'affichage : "lundi 21/12/2026 de 09:00 à 09:30 - Dr Martin (Cardiologue) - Douleur - CONFIRME"

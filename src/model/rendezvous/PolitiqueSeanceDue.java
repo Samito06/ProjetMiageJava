@@ -24,12 +24,14 @@ public class PolitiqueSeanceDue implements PolitiqueAnnulation {
     public void appliquer(RendezVous rendezVous) {
         if (estTardive(rendezVous, delaiHeures)) {
             rendezVous.rendreSeanceDue(montant);
+            rendezVous.signalerAnnulationTardive(); // le médecin décide aussi d'un éventuel blocage
         }
     }
 
     @Override
     public String getDescription() {
-        return "Annulation moins de " + delaiHeures + " h avant : la séance de " + montant + " € est due.";
+        return "Annulation moins de " + delaiHeures + " h avant : la séance de " + montant + " € est due,"
+                + " et le médecin pourra vous bloquer jusqu'à une date qu'il fixe (blocage contestable).";
     }
 
     // Vrai si on annule moins de "delaiHeures" heures avant le début du rendez-vous
