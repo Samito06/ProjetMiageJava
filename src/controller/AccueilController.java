@@ -119,6 +119,8 @@ public class AccueilController {
                 medecins.consulterAgenda(medecin);
             } else if (choix.equals("11") && utilisateur instanceof Medecin medecin) {
                 medecins.deciderBlocages(medecin);
+            } else if (choix.equals("12") && utilisateur instanceof Medecin medecin) {
+                medecins.consulterStatutValidation(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

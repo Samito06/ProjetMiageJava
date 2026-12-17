@@ -140,6 +140,11 @@ public class Medecin extends Utilisateur {
         return Collections.unmodifiableList(certifications);
     }
 
+    // RGPD : supprime les diplômes/scans après validation par le modérateur.
+    public void supprimerCertifications() {
+        certifications.clear();
+    }
+
     // US.M.03 : plage de disponibilité à venir pour une spécialité, sans chevauchement entre deux spécialités.
     public void ajouterDisponibilite(Specialite specialite, Creneau nouvelle) {
         if (!specialites.contains(specialite)) {

@@ -100,7 +100,7 @@ public class ModerateurController {
             return;
         }
 
-        vue.afficherDossiersEnAttente(enAttente);
+        vue.afficherDossiersEnAttente(enAttente, moderateur);
         try {
             int numero = Integer.parseInt(vue.demanderTexte("Numéro du dossier à traiter (0 pour retour)").strip());
             if (numero == 0) {
@@ -129,7 +129,13 @@ public class ModerateurController {
         if (decision.equals("1")) {
             moderateur.validerMedecin(medecin, true, null);
             sauvegarderDecisions(moderateur);
-            vue.afficherMessage("Profil médecin validé (" + moderateur.getMentionVerification(medecin) + ").");
+            try {
+                stockage.enregistrerMedecin(medecin);
+            } catch (IOException erreur) {
+                vue.afficherMessage("Impossible de supprimer les diplômes du fichier comptes : " + erreur.getMessage());
+            }
+            vue.afficherMessage("Profil médecin validé (" + moderateur.getMentionVerification(medecin)
+                    + "). Les diplômes ont été supprimés (RGPD).");
         } else if (decision.equals("2")) {
             String motif = vue.demanderMotifRefus();
             moderateur.validerMedecin(medecin, false, motif);

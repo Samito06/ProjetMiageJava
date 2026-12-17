@@ -25,16 +25,17 @@ public class ModerateurView {
         return vue.demanderTexte("Votre choix").strip();
     }
 
-    // US.MR.4 : affiche uniquement les dossiers en attente, dans l'ordre organisé
-    public void afficherDossiersEnAttente(List<Medecin> dossiersEnAttente) {
+    // US.MR.4 : affiche uniquement les dossiers en attente (et contestés), dans l'ordre organisé
+    public void afficherDossiersEnAttente(List<Medecin> dossiersEnAttente, Moderateur moderateur) {
         System.out.println();
         System.out.println("=== Dossiers en attente de vérification ===");
         for (int i = 0; i < dossiersEnAttente.size(); i++) {
             Medecin m = dossiersEnAttente.get(i);
             int nbDocs = m.getCertifications().size();
             String infoDocs = nbDocs == 0 ? "aucun document" : nbDocs + " document(s) fourni(s)";
+            String etiquette = moderateur.estMedecinConteste(m) ? " [CONTESTÉ]" : "";
             System.out.println((i + 1) + ". Dr " + m.getPrenom() + " " + m.getNom()
-                    + " (" + m.getEmail() + ") - " + infoDocs);
+                    + " (" + m.getEmail() + ") - " + infoDocs + etiquette);
         }
         System.out.println("0. Retour");
     }
@@ -60,6 +61,9 @@ public class ModerateurView {
         }
         if (moderateur.getMotifRefus(medecin) != null) {
             System.out.println("Motif du refus : " + moderateur.getMotifRefus(medecin));
+        }
+        if (moderateur.getContestation(medecin) != null) {
+            System.out.println("Contestation du médecin : " + moderateur.getContestation(medecin));
         }
         if (documents.isEmpty()) {
             System.out.println("Documents fournis : aucun");

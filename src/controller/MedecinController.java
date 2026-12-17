@@ -21,6 +21,8 @@ import model.utilisateur.Medecin;
 import model.utilisateur.Position;
 import persistence.BaseMedicaments;
 import persistence.JsonStorage;
+import persistence.ModerationStorage;
+import persistence.ModerationStorage.DecisionEnregistree;
 import persistence.OrdonnanceStorage;
 import persistence.RendezVousStorage;
 import view.AccueilView;
@@ -32,6 +34,7 @@ public class MedecinController {
     private final RendezVousStorage rendezVous = new RendezVousStorage(Path.of("data/rendezvous/rendezvous.txt"));
     private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private final OrdonnanceStorage ordonnances = new OrdonnanceStorage(Path.of("data/json/ordonnances.json"));
+    private final ModerationStorage moderation = new ModerationStorage(Path.of("data/moderation/decisions.txt"));
 
     public MedecinController(AccueilView vue, JsonStorage stockage) {
         this.vue = vue;
@@ -514,6 +517,43 @@ public class MedecinController {
             }
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
+        } catch (NoSuchElementException erreur) {
+            // Saisie interrompue : on revient au menu.
+        }
+    }
+
+    // DSA / RGPD : consulter le statut de validation de son profil et contester un refus.
+    public void consulterStatutValidation(Medecin medecin) {
+        try {
+            DecisionEnregistree decision = moderation.lirePourMedecin(medecin.getId());
+            if (decision == null) {
+                vue.afficherMessage("Statut de validation : En attente de vérification par la modération.");
+                return;
+            }
+            if (decision.statut().equals("VALIDE")) {
+                vue.afficherMessage("Statut de validation : Validé (" + decision.detail() + ").");
+                vue.afficherMessage("Conformément au RGPD, vos diplômes ont été supprimés après validation.");
+                return;
+            }
+            if (decision.statut().equals("CONTESTE")) {
+                vue.afficherMessage("Statut de validation : Contesté (en attente d'un nouvel examen).");
+                vue.afficherMessage("Motif du refus : " + decision.detail());
+                vue.afficherMessage("Votre contestation : " + decision.contestation());
+                return;
+            }
+            // Cas REFUSE : affiche la raison et propose de contester
+            vue.afficherMessage("Statut de validation : Refusé.");
+            vue.afficherMessage("Motif du refus : " + decision.detail());
+            String choix = vue.demanderTexte("1. Contester cette décision / 0. Retour").strip();
+            if (choix.equals("1")) {
+                String justification = vue.demanderTexte("Expliquez pourquoi vous contestez ce refus");
+                moderation.enregistrerContestation(medecin.getId(), justification);
+                vue.afficherMessage("Votre contestation a été transmise à la modération.");
+            }
+        } catch (IllegalArgumentException erreur) {
+            vue.afficherMessage(erreur.getMessage());
+        } catch (IOException erreur) {
+            vue.afficherMessage("Impossible de consulter le statut de validation : " + erreur.getMessage());
         } catch (NoSuchElementException erreur) {
             // Saisie interrompue : on revient au menu.
         }
