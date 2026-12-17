@@ -2,9 +2,8 @@ package controller;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.concurrent.CancellationException;
 
 import model.medical.Ordonnance;
 import model.utilisateur.Pharmaceutique;
@@ -33,33 +32,27 @@ public class PharmacieController {
         }
     }
 
-    // Renvoie true pour revenir au menu public après une suppression.
-    public boolean demarrer() {
-        boolean continuer = true;
-        while (continuer) {
-            String choix;
+    public void demarrer() {
+        while (true) {
+            String choix = vue.demanderChoix(pharmacie.getNomPharmacie());
             try {
-                choix = vue.demanderChoix(pharmacie.getNomPharmacie());
-            } catch (NoSuchElementException erreur) {
-                choix = "0";
-            }
-            switch (choix) {
-                case "1" -> configurerMedicament();
-                case "2" -> vue.afficherStock(pharmacie.getStock(), pharmacie.getMedicamentsEnRupture());
-                case "3" -> consulterOrdonnance();
-                case "4" -> delivrer();
-                case "5" -> {
-                    if (utilisateurs.ouvrirConfigurationCompte(pharmacie)) {
-                        return true;
+                switch (choix) {
+                    case "1" -> configurerMedicament();
+                    case "2" -> vue.afficherStock(pharmacie.getStock(), pharmacie.getMedicamentsEnRupture());
+                    case "3" -> consulterOrdonnance();
+                    case "4" -> delivrer();
+                    case "5" -> {
+                        if (utilisateurs.ouvrirConfigurationCompte(pharmacie)) {
+                            return;
+                        }
                     }
+                    case "0" -> { return; }
+                    default -> vue.afficherMessage("Choix invalide.");
                 }
-                case "0" -> {
-                    continuer = false;
-                }
-                default -> vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 5.");
+            } catch (CancellationException annulation) {
+                // Retour au menu courant.
             }
         }
-        return false;
     }
 
     // US.PH1 : le médicament est choisi dans la base publique des médicaments (dossier juridique, rubrique m).
@@ -122,26 +115,8 @@ public class PharmacieController {
             vue.afficherMessage("Cette ordonnance a déjà été entièrement délivrée.");
             return;
         }
-        // On choisit par numéro : les noms officiels contiennent souvent des virgules.
-        List<String> choix = vue.demanderListe("Numéros des médicaments à délivrer (ex. 1,3) ou « tout »");
-        List<String> prescrits = ordonnance.getMedicaments();
-        List<String> medicaments = new ArrayList<>();
-        if (choix.size() == 1 && choix.get(0).equalsIgnoreCase("tout")) {
-            for (String nom : prescrits) {
-                if (!ordonnance.estDelivre(nom)) {
-                    medicaments.add(nom);
-                }
-            }
-        } else {
-            for (String numero : choix) {
-                try {
-                    medicaments.add(prescrits.get(Integer.parseInt(numero) - 1));
-                } catch (NumberFormatException | IndexOutOfBoundsException erreur) {
-                    vue.afficherMessage("Numéro invalide : " + numero);
-                    return;
-                }
-            }
-        }
+        List<String> disponibles = ordonnance.getMedicaments().stream().filter(nom -> !ordonnance.estDelivre(nom)).toList();
+        List<String> medicaments = vue.choisirMedicaments(disponibles);
         if (medicaments.isEmpty()) {
             vue.afficherMessage("Aucun médicament choisi.");
             return;

@@ -1,10 +1,10 @@
 ﻿# DoctoPasLibre
 
-Projet Java organisé en MVC. Dans le menu console, l’option `1` crée un compte patient ou médecin et l’option `2` permet de se connecter.
+Application Java MVC avec une interface Swing intégrée au JDK. Depuis l’accueil, utilisez **Créer un compte** ou **Se connecter**. Les actions disponibles dépendent du rôle connecté.
 
 ## Lancer l'application
 
-Prérequis : un JDK installé, avec les commandes `java` et `javac` disponibles.
+Prérequis : un JDK récent (testé avec le JDK 25), avec les commandes `java` et `javac` disponibles.
 
 Dans PowerShell, depuis le dossier `ProjetMiageJava` :
 
@@ -16,27 +16,27 @@ Le script compile les sources dans `out/`, puis lance l'application. Relancez-le
 
 Pour essayer l’inscription, utilisez une adresse fictive, une date au format `AAAA-MM-JJ` et un mot de passe d’au moins huit caractères. Les comptes sont sauvegardés dans `data/json/utilisateurs.json`, créé à la première inscription.
 
-Après connexion, ouvrez **Configuration du compte**, puis **Modifier mes informations personnelles**. Laissez un champ vide pour garder sa valeur. Si vous changez l’e-mail, utilisez la nouvelle adresse à la prochaine connexion.
+Après connexion, ouvrez **Mon compte** ou **Configuration du compte**, puis **Modifier mes informations personnelles**. Les champs sont préremplis avec vos informations actuelles. Si vous changez l’e-mail, utilisez la nouvelle adresse à la prochaine connexion.
 
-Dans **Configuration du compte**, l’option **2** supprime le compte après confirmation et vérification du mot de passe. Elle enregistre une demande à traiter dans `data/json/demandes-effacement/` pour les données associées, puis ramène au menu public.
+Dans **Configuration du compte**, **Supprimer mon compte** clôture le compte après confirmation et vérification du mot de passe. Cette action enregistre une demande à traiter dans `data/json/demandes-effacement/` pour les données associées, puis ramène au menu public.
 
-L’option **3. Données personnelles et consentements** permet de consulter ses données, de les exporter en texte dans `data/json/exports/` et de modifier ses consentements. Les choix sont conservés dans le fichier des comptes. Les exports santé+ affichent l’IBAN et le numéro de sécurité sociale sous forme masquée.
+L’option **Données personnelles et consentements** permet de consulter ses données, de les exporter en texte dans `data/json/exports/` et de modifier ses consentements. Les choix sont conservés dans le fichier des comptes. Les exports santé+ affichent l’IBAN et le numéro de sécurité sociale sous forme masquée.
 
 Dans un IDE, vous pouvez aussi exécuter la méthode `main` de **`src/Main.java`**. C'est le point d'entrée du programme.
 
 ## Consulter les médecins à proximité
 
-Côté médecin, ajoutez une spécialité et une disponibilité à venir, puis choisissez **8. Définir la position du cabinet**. Saisissez les coordonnées en degrés décimaux, par exemple `48,8566` et `2,3522`.
+Côté médecin, ajoutez une spécialité et une disponibilité à venir, puis choisissez **Adresse et position du cabinet**. Saisissez les coordonnées en degrés décimaux, par exemple `48,8566` et `2,3522`.
 
-Depuis le menu public, choisissez **3. Consulter les médecins à proximité**. Saisissez une latitude, une longitude et un rayon en kilomètres. Les médecins ayant un créneau libre sont affichés du plus proche au plus éloigné, à vol d’oiseau.
+Depuis le menu public, choisissez **Médecins à proximité**. Saisissez une latitude, une longitude et un rayon en kilomètres. Les médecins ayant un créneau libre sont affichés du plus proche au plus éloigné, à vol d’oiseau.
 
-L’espace patient propose la même recherche avec **p**, et la recherche par spécialité avec **m**. Depuis le menu public, **5. Consulter les spécialités** affiche le catalogue de la plateforme.
+L’espace patient propose aussi **Médecins par spécialité** et **Prendre rendez-vous**. Choisissez une spécialité et un médecin, puis indiquez la date, l’heure et le motif. Vérifiez la politique d’annulation avant de confirmer.
 
-L’option publique **6. Consulter la fiche d’un médecin** affiche ses spécialités, ses honoraires et le prochain créneau libre par spécialité.
+Depuis l’accueil, **Explorer les spécialités** affiche le catalogue. **Consulter une fiche médecin** donne accès aux spécialités, aux honoraires et au prochain créneau libre par spécialité.
 
 ## Base publique des médicaments
 
-Le médecin (ordonnance) et la pharmacie (stock) choisissent les médicaments dans `ressources/CIS_bdpm.txt` : tapez quelques mots, par exemple `doliprane 1000`, puis le numéro du médicament. Seuls les médicaments commercialisés sont proposés. À la pharmacie, on délivre par numéro (`1,2` ou `tout`).
+Le médecin (ordonnance) et la pharmacie (stock) choisissent les médicaments dans `ressources/CIS_bdpm.txt` : tapez quelques mots, par exemple `doliprane 1000`, puis cliquez sur le médicament. Seuls les médicaments commercialisés sont proposés. À la pharmacie, cochez les médicaments à délivrer.
 
 Le fichier n’est pas dans le dépôt Git. Avant de lancer l’application, téléchargez-le une fois : sur https://base-donnees-publique.medicaments.gouv.fr/telechargement, choisissez le **fichier des spécialités** `CIS_bdpm.txt`, puis placez-le dans le dossier `ressources/` du projet (`ressources/CIS_bdpm.txt`). Sans ce fichier, le médecin et la pharmacie ne peuvent pas ajouter de médicaments.
 

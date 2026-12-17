@@ -6,6 +6,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.concurrent.CancellationException;
 
 import model.utilisateur.Consentement;
 import model.utilisateur.Utilisateur;
@@ -24,15 +25,16 @@ public class UtilisateurController {
 
     public Utilisateur seConnecter() {
         try {
-            String email = vue.demanderTexte("Adresse e-mail");
-            char[] motDePasse = vue.demanderMotDePasse();
+            var saisie = vue.connexion();
+            String email = saisie.valeurs()[0];
+            char[] motDePasse = saisie.motDePasse();
             try {
                 return Utilisateur.seConnecter(email, motDePasse, stockage);
             } finally {
                 Arrays.fill(motDePasse, '\0');
             }
-        } catch (NoSuchElementException erreur) {
-            vue.afficherMessage("Connexion interrompue.");
+        } catch (NoSuchElementException | CancellationException erreur) {
+            return null;
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         } catch (IOException | IllegalStateException erreur) {
@@ -57,7 +59,7 @@ public class UtilisateurController {
             } else if (choix.equals("3")) {
                 ouvrirDonneesPersonnelles(utilisateur);
             } else {
-                vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
+                vue.afficherMessage("Choix invalide.");
             }
         }
     }
@@ -82,7 +84,7 @@ public class UtilisateurController {
                     ouvrirConsentements(utilisateur);
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 3.");
+                    vue.afficherMessage("Choix invalide.");
             }
         }
     }
@@ -131,8 +133,8 @@ public class UtilisateurController {
             }
             vue.afficherMessage("Compte supprimé. Demande d’effacement enregistrée.");
             return true;
-        } catch (NoSuchElementException erreur) {
-            vue.afficherMessage("Suppression interrompue.");
+        } catch (NoSuchElementException | CancellationException erreur) {
+            return false;
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         } catch (IOException | IllegalStateException erreur) {
@@ -143,67 +145,43 @@ public class UtilisateurController {
 
     private void modifierProfil(Utilisateur utilisateur) {
         try {
-            vue.afficherMessage("Laisse un champ vide pour garder sa valeur actuelle.");
-            String nom = demanderNouvelleValeur("Nom", utilisateur.getNom());
-            String prenom = demanderNouvelleValeur("Prénom", utilisateur.getPrenom());
-            String date = demanderNouvelleValeur("Date de naissance (AAAA-MM-JJ)",
-                    utilisateur.getDateNaissance().toString());
-            String email = demanderNouvelleValeur("Adresse e-mail", utilisateur.getEmail());
-
-            utilisateur.modifierProfil(nom, prenom, LocalDate.parse(date), email, stockage);
-            vue.afficherMessage("Profil mis à jour.");
+            String[] profil = vue.profil(utilisateur);
+            utilisateur.modifierProfil(profil[0], profil[1], LocalDate.parse(profil[2].strip()), profil[3], stockage);
         } catch (DateTimeParseException erreur) {
             vue.afficherMessage("Date invalide. Utilise le format AAAA-MM-JJ.");
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
-        } catch (NoSuchElementException erreur) {
-            vue.afficherMessage("Modification interrompue.");
+        } catch (NoSuchElementException | CancellationException erreur) {
+            return;
         } catch (IOException erreur) {
             vue.afficherMessage("Impossible d’enregistrer le profil : " + erreur.getMessage());
         }
     }
 
-    private String demanderNouvelleValeur(String libelle, String valeurActuelle) {
-        String saisie = vue.demanderTexte(libelle + " [" + valeurActuelle + "]").strip();
-        if (saisie.isEmpty()) {
-            return valeurActuelle;
-        }
-        return saisie;
-    }
-
     public void inscrire() {
         try {
-            String nom = vue.demanderTexte("Nom");
-            String prenom = vue.demanderTexte("Prénom");
-            LocalDate naissance = LocalDate.parse(vue.demanderTexte("Date de naissance (AAAA-MM-JJ)").strip());
-            String email = vue.demanderTexte("Adresse e-mail");
-            String choix = vue.demanderTexte("Rôle (1. Patient, 2. Médecin, 3. Pharmaceutique, 4. Modérateur)").strip();
-            Role role;
-            if (choix.equals("1")) {
-                role = Role.PATIENT;
-            } else if (choix.equals("2")) {
-                role = Role.MEDECIN;
-            } else if (choix.equals("3")) {
-                role = Role.PHARMACEUTIQUE;
-            } else if (choix.equals("4")) {
-                role = Role.MODERATEUR;
-            } else {
-                throw new IllegalArgumentException(
-                        "Choisis 1 pour patient, 2 pour médecin, 3 pour pharmaceutique ou 4 pour modérateur.");
-            }
-            char[] motDePasse = vue.demanderMotDePasse();
+            var saisie = vue.inscription();
+            String[] valeurs = saisie.valeurs();
             try {
-                Utilisateur.inscrire(nom, prenom, naissance, email, role, motDePasse, stockage);
+                Role role = switch (valeurs[4]) {
+                    case "1" -> Role.PATIENT;
+                    case "2" -> Role.MEDECIN;
+                    case "3" -> Role.PHARMACEUTIQUE;
+                    case "4" -> Role.MODERATEUR;
+                    default -> throw new IllegalArgumentException("Type de compte inconnu.");
+                };
+                Utilisateur.inscrire(valeurs[0], valeurs[1], LocalDate.parse(valeurs[2].strip()),
+                        valeurs[3], role, saisie.motDePasse(), stockage);
             } finally {
-                Arrays.fill(motDePasse, '\0');
+                Arrays.fill(saisie.motDePasse(), '\0');
             }
             vue.afficherMessage("Compte créé.");
         } catch (DateTimeParseException erreur) {
             vue.afficherMessage("Date invalide. Utilise le format AAAA-MM-JJ.");
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
-        } catch (NoSuchElementException erreur) {
-            vue.afficherMessage("Inscription interrompue.");
+        } catch (NoSuchElementException | CancellationException erreur) {
+            return;
         } catch (IOException | IllegalStateException erreur) {
             vue.afficherMessage("Impossible d’enregistrer le compte : " + erreur.getMessage());
         }

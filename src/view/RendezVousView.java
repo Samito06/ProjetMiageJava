@@ -3,85 +3,87 @@ package view;
 import java.util.List;
 
 import model.rendezvous.Creneau;
-import model.rendezvous.RendezVous;
 import model.utilisateur.Medecin;
 import model.specialite.Specialite;
 
-/** Vue console des rendez-vous : listes numérotées de médecins et de rendez-vous. */
+/** Vue graphique des rendez-vous : listes numérotées de médecins et de rendez-vous. */
 public class RendezVousView {
-    // On réutilise la vue d'accueil pour lire le clavier (un seul Scanner dans l'appli)
     private final AccueilView vue;
+    private final Fenetre page;
 
     public RendezVousView(AccueilView vue) {
         this.vue = vue;
+        this.page = vue.page;
     }
 
-    // Affiche "1. Dr Martin Paul : Généraliste, Cardiologue"
+    private List<String> noms(List<Medecin> medecins) {
+        return medecins.stream().map(m -> "Dr " + m.getNom() + " " + m.getPrenom()
+                + " • " + libelles(m.getSpecialites())).toList();
+    }
+
     public void afficherMedecins(List<Medecin> medecins) {
-        System.out.println();
-        System.out.println("--- Médecins ---");
+        page.titre("Médecins");
+        if (medecins.isEmpty()) page.ligne("Aucun médecin trouvé.");
+        noms(medecins).forEach(page::ligne);
+    }
+
+    public int choisirMedecin(List<Medecin> medecins) {
         if (medecins.isEmpty()) {
-            System.out.println("Aucun médecin trouvé.");
-            return;
+            afficherMedecins(medecins);
+            return 0;
         }
-        for (int i = 0; i < medecins.size(); i++) {
-            Medecin medecin = medecins.get(i);
-            System.out.println((i + 1) + ". Dr " + medecin.getNom() + " " + medecin.getPrenom()
-                    + " : " + libelles(medecin.getSpecialites()));
-        }
+        return selection("Choisir un médecin", noms(medecins));
     }
 
     // US.P.S.3 : la fiche d'un médecin. "prochain" est son prochain créneau libre (null s'il n'y en a pas).
     public void afficherFiche(Medecin medecin, Creneau prochain, String politique) {
-        System.out.println();
-        System.out.println("=== Dr " + medecin.getNom() + " " + medecin.getPrenom() + " ===");
+        page.titre("Dr " + medecin.getNom() + " " + medecin.getPrenom());
         for (Specialite specialite : medecin.getSpecialites()) {
             String honoraires = specialite.getHonoraires() == null ? "non renseignés" : specialite.getHonoraires() + " €";
-            System.out.println(specialite.getLibelle() + " - honoraires : " + honoraires);
+            page.ligne(specialite.getLibelle() + " - honoraires : " + honoraires);
             if (specialite.getDisponibilites().isEmpty()) {
-                System.out.println("  Aucun horaire pour l'instant.");
+                page.ligne("  Aucun horaire pour l'instant.");
             }
             for (Creneau horaire : specialite.getDisponibilites()) {
-                System.out.println("  - " + horaire);
+                page.ligne("  - " + horaire);
             }
         }
         if (medecin.getPositionCabinet() == null) {
-            System.out.println("Cabinet : position non renseignée");
+            page.ligne("Cabinet : position non renseignée");
         } else {
-            System.out.println("Cabinet : latitude " + medecin.getPositionCabinet().latitude()
+            page.ligne("Cabinet : latitude " + medecin.getPositionCabinet().latitude()
                     + ", longitude " + medecin.getPositionCabinet().longitude());
         }
-        System.out.println("Prochain créneau libre : " + (prochain == null ? "aucun" : prochain));
-        System.out.println("Politique d'annulation : " + politique);
+        page.ligne("Prochain créneau libre : " + (prochain == null ? "aucun" : prochain));
+        page.ligne("Politique d'annulation : " + politique);
     }
 
-    // Affiche une liste numérotée de textes (spécialités, etc.)
-    public void afficherListe(String titre, List<String> elements) {
-        System.out.println();
-        System.out.println("--- " + titre + " ---");
-        for (int i = 0; i < elements.size(); i++) {
-            System.out.println((i + 1) + ". " + elements.get(i));
-        }
+    public int selection(String titre, List<String> elements) {
+        return page.selection(titre, elements);
     }
 
-    public void afficherRendezVous(String titre, List<RendezVous> rendezVous) {
-        System.out.println();
-        System.out.println("--- " + titre + " ---");
-        if (rendezVous.isEmpty()) {
-            System.out.println("Aucun rendez-vous.");
-            return;
-        }
-        for (int i = 0; i < rendezVous.size(); i++) {
-            System.out.println((i + 1) + ". " + rendezVous.get(i));
-        }
+    public List<Integer> selectionMultiple(String titre, List<String> elements) {
+        return page.selectionMultiple(titre, elements);
     }
 
-    public String demanderTexte(String libelle) {
-        return vue.demanderTexte(libelle).strip();
+    public String[] champs(String titre, String... libelles) {
+        return page.champs(titre, libelles);
+    }
+
+    public String[] consultation(Medecin medecin, String libelle) {
+        page.ligne("Dr " + medecin.getPrenom() + " " + medecin.getNom() + " • " + libelle);
+        for (Specialite specialite : medecin.getSpecialites()) {
+            if (specialite.getLibelle().equals(libelle)) {
+                page.ligne("Plages de consultation (sous réserve de disponibilité)");
+                for (Creneau plage : specialite.getDisponibilites()) page.ligne(plage.toString());
+            }
+        }
+        page.ligne("Votre médecin lira le motif pour préparer la consultation. Écrivez seulement le nécessaire.");
+        return champs("Prendre rendez-vous", "Date (JJ/MM/AAAA)", "Heure (ex. 09:30)", "Motif de la consultation");
     }
 
     public boolean confirmer(String question) {
-        return demanderTexte(question + " (o/n)").equalsIgnoreCase("o");
+        return page.confirmer(question);
     }
 
     public void afficherMessage(String message) {

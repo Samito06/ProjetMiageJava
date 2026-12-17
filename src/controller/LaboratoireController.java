@@ -24,16 +24,16 @@ public class LaboratoireController {
 
     public void deposerResultat() {
         try {
-            LaboratoireAnalyse laboratoire = new LaboratoireAnalyse(vue.demanderTexte("Nom du laboratoire"));
+            String[] labo = vue.champs("Déposer un résultat", "Nom du laboratoire", "Code de l’ordonnance fourni par le patient");
+            LaboratoireAnalyse laboratoire = new LaboratoireAnalyse(labo[0]);
             // Le laboratoire n'ouvre l'ordonnance qu'avec le code donné par le patient.
-            Ordonnance ordonnance = Ordonnance.trouverParCode(vue.demanderTexte("Code de l'ordonnance (donné par le patient)"));
+            Ordonnance ordonnance = Ordonnance.trouverParCode(labo[1]);
             if (ordonnance == null || ordonnance.getAnalyses().isEmpty()) {
                 vue.afficherMessage("Aucune analyse prescrite sur cette ordonnance.");
                 return;
             }
             List<String> analyses = ordonnance.getAnalyses();
-            vue.afficherListeNumerotee("Analyse concernée", analyses);
-            int numero = Integer.parseInt(vue.demanderTexte("Numéro").strip());
+            int numero = vue.selection("Analyse concernée", analyses);
             if (numero < 1 || numero > analyses.size()) {
                 return; // 0 : annuler
             }

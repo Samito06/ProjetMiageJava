@@ -9,6 +9,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.concurrent.CancellationException;
 
 import model.medical.Ordonnance;
 import model.paiement.Paiement;
@@ -81,6 +82,8 @@ public class PatientController {
                 } else {
                     patient = traiterChoixSante(patient, choix);
                 }
+            } catch (CancellationException annulation) {
+                continue;
             } catch (IllegalArgumentException erreur) {
                 // Une saisie invalide (ex. IBAN) ne doit pas faire planter l'appli
                 vue.afficherMessage("Erreur : " + erreur.getMessage());
@@ -157,18 +160,16 @@ public class PatientController {
         vue.afficherMessage("Si vous répondez non, la donnée n'est pas gardée (et elle est effacée si elle l'était déjà).");
 
         vue.afficherMessage("IBAN : il sert seulement au paiement automatique de vos consultations.");
-        if (vue.confirmer("Voulez-vous enregistrer votre IBAN ?")) {
-            patient.enregistrerIban(vue.demanderTexte("IBAN"));
-        } else {
-            patient.effacerIban();
-        }
+        String iban = vue.confirmer("Voulez-vous enregistrer votre IBAN ?") ? vue.demanderTexte("IBAN") : null;
 
         vue.afficherMessage("Mutuelle : elle sert au remboursement complémentaire de vos consultations.");
-        if (vue.confirmer("Voulez-vous enregistrer votre mutuelle ?")) {
-            patient.enregistrerMutuelle(vue.demanderTexte("Mutuelle"));
-        } else {
-            patient.effacerMutuelle();
-        }
+        String mutuelle = vue.confirmer("Voulez-vous enregistrer votre mutuelle ?") ? vue.demanderTexte("Mutuelle") : null;
+
+        // Attendre la fin des deux saisies avant de modifier le compte en cas d’annulation.
+        if (iban == null) patient.effacerIban();
+        else patient.enregistrerIban(iban);
+        if (mutuelle == null) patient.effacerMutuelle();
+        else patient.enregistrerMutuelle(mutuelle);
         vue.afficherInfosAdministratives(patient);
     }
 
@@ -183,11 +184,11 @@ public class PatientController {
                 aPayer.add(rdv);
             }
         }
-        vue.afficherListeRendezVous("Rendez-vous à régler", aPayer);
         if (aPayer.isEmpty()) {
+            vue.afficherMessage("Aucun rendez-vous à régler.");
             return;
         }
-        int numero = lireNombre(vue.demanderTexte("Numéro du rendez-vous (0 pour revenir)"));
+        int numero = vue.getAccueilView().selection("Rendez-vous à régler", aPayer.stream().map(Object::toString).toList());
         if (numero == 0) {
             return;
         }
@@ -302,13 +303,19 @@ public class PatientController {
             try {
                 if (choix.equalsIgnoreCase("a")) {
                     vue.afficherMessage("Vos disponibilités servent à la réservation semi-automatique de vos rendez-vous.");
-                    DayOfWeek jour = lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)"));
-                    LocalTime debut = lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"));
-                    LocalTime fin = lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"));
+                    int numero = vue.getAccueilView().selection("Jour de la semaine",
+                            List.of("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"));
+                    if (numero == 0) continue;
+                    DayOfWeek jour = DayOfWeek.of(numero);
+                    String[] plage = vue.getAccueilView().champs("Mes horaires", "Début (ex. 09:00)", "Fin (ex. 12:00)");
+                    LocalTime debut = lireHeure(plage[0]);
+                    LocalTime fin = lireHeure(plage[1]);
                     patient.ajouterDisponibilite(jour, debut, fin);
                     vue.afficherMessage("Disponibilité ajoutée.");
                 } else if (choix.equalsIgnoreCase("s")) {
-                    int numero = lireNombre(vue.demanderTexte("Numéro de la disponibilité à supprimer"));
+                    int numero = vue.getAccueilView().selection("Disponibilité à supprimer",
+                            patient.consulterDisponibilites().stream().map(Object::toString).toList());
+                    if (numero == 0) continue;
                     patient.supprimerDisponibilite(numero);
                     vue.afficherMessage("Disponibilité supprimée.");
                 } else if (choix.equals("0")) {
@@ -321,15 +328,6 @@ public class PatientController {
                 vue.afficherMessage("Erreur : " + erreur.getMessage());
             }
         }
-    }
-
-    // "1" -> lundi, ..., "7" -> dimanche
-    private DayOfWeek lireJour(String saisie) {
-        int numero = lireNombre(saisie);
-        if (numero < 1 || numero > 7) {
-            throw new IllegalArgumentException("Le jour doit être entre 1 (lundi) et 7 (dimanche).");
-        }
-        return DayOfWeek.of(numero);
     }
 
     // Accepte "09:00", "9:00", "9h00", "9h" ou "9"

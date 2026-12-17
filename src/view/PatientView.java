@@ -10,48 +10,44 @@ import model.utilisateur.Disponibilite;
 import model.utilisateur.Patient;
 import model.utilisateur.PatientSantePlus;
 
-/** Vue console de l'espace patient : affiche le menu et les informations du patient. */
+/** Vue graphique de l'espace patient : affiche le menu et les informations du patient. */
 public class PatientView {
-    // On réutilise la vue d'accueil pour lire le clavier (un seul Scanner dans l'appli)
     private final AccueilView vue;
+    private final Fenetre page;
 
     public PatientView(AccueilView vue) {
         this.vue = vue;
+        this.page = vue.page;
     }
 
     public String demanderChoix(Patient patient) {
-        System.out.println();
-        System.out.println("=== Espace patient ===");
-        System.out.println("Bienvenue " + patient.getPrenom() + " " + patient.getNom() + " !");
+        String abonnement = patient instanceof PatientSantePlus ? "Santé+" : "Santé";
+        page.menu("Espace patient", patient.getPrenom() + " " + patient.getNom() + "   •   " + abonnement);
+        page.principale("r", "Prendre rendez-vous");
+        page.action("a", "Annuler un rendez-vous");
+        page.action("p", "Médecins à proximité");
+        page.action("m", "Médecins par spécialité");
+        page.action("f", "Consulter une fiche médecin");
         if (patient instanceof PatientSantePlus) {
-            System.out.println("Abonnement : santé+");
-            System.out.println("1. Renseigner mes informations administratives");
-            System.out.println("2. Consulter mon historique de rendez-vous");
-            System.out.println("3. Arrêter mon abonnement santé+");
-            System.out.println("4. Définir mes disponibilités");
-            System.out.println("5. Configurer mon compte et mes consentements");
-            System.out.println("6. Paiement automatique d'un rendez-vous");
-            System.out.println("7. Configuration du compte");
-            System.out.println("8. Mes documents (factures, ordonnances et analyses)");
-            System.out.println("9. Recherche avancée de médecins");
+            page.action("1", "Informations administratives");
+            page.action("2", "Historique de mes rendez-vous");
+            page.action("3", "Arrêter mon abonnement santé+");
+            page.action("4", "Définir mes disponibilités");
+            page.action("5", "Mon compte Santé+ et mes consentements");
+            page.action("6", "Paiement automatique d'un rendez-vous");
+            page.action("7", "Mon compte");
+            page.action("8", "Mes documents");
+            page.action("9", "Recherche avancée de médecins");
         } else {
-            System.out.println("Abonnement : santé (gratuit)");
-            System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
-            System.out.println("2. Consulter mon historique de rendez-vous");
-            System.out.println("3. Mes documents (factures, ordonnances et analyses)");
-            System.out.println("4. Configuration du compte");
+            page.action("1", "Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
+            page.action("2", "Historique de mes rendez-vous");
+            page.action("3", "Mes documents");
+            page.action("4", "Mon compte");
         }
-        // Rendez-vous : pour tous les patients, santé et santé+ (des lettres pour ne pas gêner les numéros)
-        System.out.println("r. Prendre rendez-vous");
-        System.out.println("a. Annuler un rendez-vous");
-        System.out.println("m. Voir les médecins d'une spécialité");
-        System.out.println("f. Voir la fiche d'un médecin");
-        System.out.println("p. Rechercher des médecins autour de moi");
-        System.out.println("0. Se déconnecter");
-        return vue.demanderTexte("Votre choix").strip();
+        page.action("0", "Se déconnecter");
+        return page.choisir();
     }
 
-    // Pour créer la vue des rendez-vous avec le même clavier
     public AccueilView getAccueilView() {
         return vue;
     }
@@ -61,11 +57,11 @@ public class PatientView {
     }
 
     public void afficherInfosAdministratives(PatientSantePlus patient) {
-        System.out.println("IBAN : " + patient.getIbanMasque());
+        page.ligne("IBAN : " + patient.getIbanMasque());
         // tant que rien n'est renseigné, getMutuelle() renvoie null : on affiche un texte plus clair
         String mutuelle = patient.getMutuelle() == null ? "non renseignée" : patient.getMutuelle();
-        System.out.println("Mutuelle : " + mutuelle);
-        System.out.println("Pensez à votre carte Vitale ou à l'appli carte Vitale");
+        page.ligne("Mutuelle : " + mutuelle);
+        page.ligne("Pensez à votre carte Vitale ou à l'appli carte Vitale");
     }
 
     // US.P.S.6 : la liste de tous les rendez-vous du patient
@@ -74,128 +70,120 @@ public class PatientView {
     }
 
     public void afficherListeRendezVous(String titre, List<RendezVous> rendezVous) {
-        System.out.println();
-        System.out.println("--- " + titre + " ---");
+        page.titre(titre);
         if (rendezVous.isEmpty()) {
-            System.out.println("Aucun rendez-vous.");
+            page.ligne("Aucun rendez-vous.");
             return;
         }
         for (int i = 0; i < rendezVous.size(); i++) {
-            System.out.println((i + 1) + ". " + rendezVous.get(i));
+            page.ligne((i + 1) + ". " + rendezVous.get(i));
         }
     }
 
     // US.P.S+.7 : mes documents, pour tous les patients. Un rendez-vous payé = une facture.
     public void afficherDocuments(Patient patient, List<Ordonnance> ordonnances) {
-        System.out.println();
-        System.out.println("--- Mes factures ---");
+        page.titre("Mes factures");
         int nombre = 0;
         for (RendezVous rdv : patient.consulterHistorique()) {
             if (rdv.getMontantPaye().compareTo(BigDecimal.ZERO) > 0) {
                 nombre++;
-                System.out.println(nombre + ". " + rdv.getCreneau() + " - Dr " + rdv.getNomMedecin()
+                page.ligne(nombre + ". " + rdv.getCreneau() + " - Dr " + rdv.getNomMedecin()
                         + " (" + rdv.getSpecialite() + ") : " + rdv.getMontantPaye() + " € payés");
             }
         }
         if (nombre == 0) {
-            System.out.println("Aucune facture pour l'instant.");
+            page.ligne("Aucune facture pour l'instant.");
         }
-        System.out.println();
-        System.out.println("--- Mes ordonnances ---");
+        page.titre("Mes ordonnances");
         if (ordonnances.isEmpty()) {
-            System.out.println("Aucune ordonnance pour l'instant.");
+            page.ligne("Aucune ordonnance pour l'instant.");
         }
         for (Ordonnance ordonnance : ordonnances) {
-            System.out.println("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
+            page.ligne("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
                     + " (code à montrer en pharmacie : " + ordonnance.getCode() + ")");
             for (String medicament : ordonnance.getMedicaments()) {
                 String etat = ordonnance.estDelivre(medicament) ? " (délivré)" : " (à retirer en pharmacie)";
-                System.out.println("  - " + medicament + etat);
+                page.ligne("  - " + medicament + etat);
             }
             for (String specialiste : ordonnance.getSpecialistes()) {
-                System.out.println("  - à consulter : " + specialiste);
+                page.ligne("  - à consulter : " + specialiste);
             }
         }
 
         // Les analyses prescrites par le médecin (US.M.17), avec les résultats du laboratoire (US.M.10)
-        System.out.println();
-        System.out.println("--- Mes analyses ---");
+        page.titre("Mes analyses");
         int nombreAnalyses = 0;
         for (Ordonnance ordonnance : ordonnances) {
             for (String analyse : ordonnance.getAnalyses()) {
                 nombreAnalyses++;
-                System.out.println(nombreAnalyses + ". " + analyse + " (ordonnance n°" + ordonnance.getId()
+                page.ligne(nombreAnalyses + ". " + analyse + " (ordonnance n°" + ordonnance.getId()
                         + " du " + ordonnance.getDate() + ")");
                 // Un résultat est enregistré sous la forme "Glycémie : 0,9 g/L (Labo)"
                 boolean resultatRecu = false;
                 for (String resultat : ordonnance.getResultatsAnalyses()) {
                     if (resultat.startsWith(analyse + " : ")) {
-                        System.out.println("  - résultat : " + resultat.substring(analyse.length() + 3));
+                        page.ligne("  - résultat : " + resultat.substring(analyse.length() + 3));
                         resultatRecu = true;
                     }
                 }
                 if (!resultatRecu) {
-                    System.out.println("  - résultat pas encore disponible");
+                    page.ligne("  - résultat pas encore disponible");
                 }
             }
         }
         if (nombreAnalyses == 0) {
-            System.out.println("Aucune analyse pour l'instant.");
+            page.ligne("Aucune analyse pour l'instant.");
         }
     }
 
     // US.P.S+.5 : affiche les disponibilités numérotées (le numéro sert pour la suppression)
     public void afficherDisponibilites(List<Disponibilite> disponibilites) {
-        System.out.println();
-        System.out.println("--- Mes disponibilités ---");
+        page.menu("Mes disponibilités");
         if (disponibilites.isEmpty()) {
-            System.out.println("Aucune disponibilité enregistrée.");
+            page.ligne("Aucune disponibilité enregistrée.");
         } else {
             for (int i = 0; i < disponibilites.size(); i++) {
-                System.out.println((i + 1) + ". " + disponibilites.get(i));
+                page.ligne((i + 1) + ". " + disponibilites.get(i));
             }
         }
     }
 
     public String demanderChoixDisponibilites() {
-        System.out.println("a. Ajouter une disponibilité");
-        System.out.println("s. Supprimer une disponibilité");
-        System.out.println("0. Retour");
-        return vue.demanderTexte("Votre choix").strip();
+        page.action("a", "Ajouter une disponibilité");
+        page.action("s", "Supprimer une disponibilité");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
     // US.P.S+.2 : affiche les informations du compte puis les consentements numérotés
     public void afficherCompte(PatientSantePlus patient) {
-        System.out.println();
-        System.out.println("--- Mon compte ---");
-        System.out.println("Nom : " + patient.getNom());
-        System.out.println("Prénom : " + patient.getPrenom());
-        System.out.println("Date de naissance : " + patient.getDateNaissance());
-        System.out.println("Adresse e-mail : " + patient.getEmail());
-        System.out.println("Abonnement : santé+");
+        page.menu("Mon compte");
+        page.ligne("Nom : " + patient.getNom());
+        page.ligne("Prénom : " + patient.getPrenom());
+        page.ligne("Date de naissance : " + patient.getDateNaissance());
+        page.ligne("Adresse e-mail : " + patient.getEmail());
+        page.ligne("Abonnement : santé+");
         afficherInfosAdministratives(patient);
-        System.out.println("Disponibilités enregistrées : " + patient.consulterDisponibilites().size());
-        System.out.println("Paiements automatiques : " + patient.nombrePaiementsAutomatiques()
+        page.ligne("Disponibilités enregistrées : " + patient.consulterDisponibilites().size());
+        page.ligne("Paiements automatiques : " + patient.nombrePaiementsAutomatiques()
                 + " (total " + patient.totalPaiementsAutomatiques() + " €)");
-        System.out.println();
-        System.out.println("--- Mes consentements ---");
+        page.titre("Mes consentements");
         Consentement[] tous = Consentement.values(); // tous les consentements de l'enum, dans l'ordre
         for (int i = 0; i < tous.length; i++) {
             String reponse = patient.aConsenti(tous[i]) ? "oui" : "non";
-            System.out.println((i + 1) + ". [" + reponse + "] " + tous[i].getDescription());
+            page.action(String.valueOf(i + 1), "[" + reponse + "] " + tous[i].getDescription());
         }
     }
 
     public String demanderChoixCompte() {
-        System.out.println("Tapez le numéro d'un consentement pour le changer (oui <-> non).");
-        System.out.println("i. Modifier mes informations administratives");
-        System.out.println("0. Retour");
-        return vue.demanderTexte("Votre choix").strip();
+        page.ligne("Sélectionnez un consentement pour le modifier.");
+        page.action("i", "Modifier mes informations administratives");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
     public boolean confirmer(String question) {
-        String reponse = vue.demanderTexte(question + " (o/N)").strip(); // N en majuscule : Entrée = non
-        return reponse.equalsIgnoreCase("o");
+        return page.confirmer(question);
     }
 
     public void afficherMessage(String message) {

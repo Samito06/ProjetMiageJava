@@ -79,8 +79,10 @@ public class MedecinController {
 
     public void consulterMedecinsProches() {
         try {
-            Position depart = demanderPosition("de recherche");
-            double rayon = demanderNombre("Rayon de recherche en kilomètres");
+            String[] recherche = vue.champs("Médecins à proximité", "Latitude (ex. 48,8566)",
+                    "Longitude (ex. 2,3522)", "Rayon de recherche en kilomètres");
+            Position depart = new Position(nombre(recherche[0], "Latitude"), nombre(recherche[1], "Longitude"));
+            double rayon = nombre(recherche[2], "Rayon");
             if (!Double.isFinite(rayon) || rayon <= 0) {
                 throw new IllegalArgumentException("Le rayon doit être un nombre positif.");
             }
@@ -120,11 +122,12 @@ public class MedecinController {
 
     public void definirPositionCabinet(Medecin medecin) {
         try {
-            String adresse = vue.demanderTexte("Adresse du cabinet"); // US.M.18
+            String[] cabinet = vue.champs("Mon cabinet", "Adresse du cabinet", "Latitude", "Longitude");
+            String adresse = cabinet[0]; // US.M.18
             if (adresse.isBlank()) {
                 throw new IllegalArgumentException("L'adresse du cabinet est obligatoire.");
             }
-            Position nouvellePosition = demanderPosition("du cabinet");
+            Position nouvellePosition = new Position(nombre(cabinet[1], "Latitude"), nombre(cabinet[2], "Longitude"));
             Position anciennePosition = medecin.getPositionCabinet();
             String ancienneAdresse = medecin.getAdresseCabinet();
             medecin.definirPositionCabinet(nouvellePosition);
@@ -142,14 +145,8 @@ public class MedecinController {
         }
     }
 
-    private Position demanderPosition(String contexte) {
-        double latitude = demanderNombre("Latitude " + contexte);
-        double longitude = demanderNombre("Longitude " + contexte);
-        return new Position(latitude, longitude);
-    }
-
-    private double demanderNombre(String libelle) {
-        String saisie = vue.demanderTexte(libelle).strip().replace(',', '.');
+    private double nombre(String valeur, String libelle) {
+        String saisie = valeur.strip().replace(',', '.');
         try {
             return Double.parseDouble(saisie);
         } catch (NumberFormatException erreur) {
@@ -169,7 +166,7 @@ public class MedecinController {
                     supprimerSpecialite(medecin);
                     break;
                 default:
-                    vue.afficherMessage("Choix invalide. Saisissez 0, 1 ou 2.");
+                    vue.afficherMessage("Choix invalide.");
                     break;
             }
             choix = vue.demanderChoixSpecialites(medecin.getSpecialites());
@@ -231,22 +228,7 @@ public class MedecinController {
 
     /** Renvoie l'indice de l'élément choisi, ou -1 si le médecin annule ou saisit un numéro invalide. */
     private int choisir(String titre, List<String> elements) {
-        vue.afficherListeNumerotee(titre, elements);
-        try {
-            int numero = Integer.parseInt(vue.demanderTexte("Numéro").strip());
-            if (numero == 0) {
-                return -1;
-            }
-            if (numero >= 1 && numero <= elements.size()) {
-                return numero - 1;
-            }
-        } catch (NumberFormatException erreur) {
-            // Traité comme un numéro invalide ci-dessous.
-        } catch (NoSuchElementException erreur) {
-            return -1;
-        }
-        vue.afficherMessage("Numéro invalide. Saisissez un nombre de 0 à " + elements.size() + ".");
-        return -1;
+        return vue.selection(titre, elements) - 1;
     }
 
     // US.M.03 : ajouter un horaire de disponibilité à l'une de ses spécialités.
@@ -254,7 +236,7 @@ public class MedecinController {
         List<Specialite> specialites = medecin.getSpecialites();
         List<String> libelles = new ArrayList<>();
         for (Specialite specialite : specialites) {
-            libelles.add(specialite.getLibelle() + " " + specialite.getDisponibilites());
+            libelles.add(specialite.getLibelle() + " • " + specialite.getDisponibilites().size() + " plage(s)");
         }
         if (libelles.isEmpty()) {
             vue.afficherMessage("Ajoutez d'abord une spécialité.");
@@ -265,10 +247,15 @@ public class MedecinController {
             return;
         }
         try {
-            LocalDate jour = RendezVousController.lireDate(vue.demanderTexte("Date (JJ/MM/AAAA)"));
+            for (Creneau horaire : specialites.get(numero).getDisponibilites()) {
+                vue.afficherMessage(horaire.toString());
+            }
+            String[] plage = vue.champs("Nouvelle disponibilité", "Date (JJ/MM/AAAA)",
+                    "Heure de début (ex. 09:00)", "Heure de fin (ex. 12:00)");
+            LocalDate jour = RendezVousController.lireDate(plage[0]);
             Creneau disponibilite = new Creneau(
-                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"))),
-                    jour.atTime(PatientController.lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"))));
+                    jour.atTime(PatientController.lireHeure(plage[1])),
+                    jour.atTime(PatientController.lireHeure(plage[2])));
             medecin.ajouterDisponibilite(specialites.get(numero), disponibilite);
             if (sauvegarder(medecin)) {
                 vue.afficherMessage("Disponibilité ajoutée : " + disponibilite + ".");
@@ -331,7 +318,7 @@ public class MedecinController {
             List<String> medicaments = saisirMedicaments();
             List<String> analyses = saisirListe("Analyse à réaliser, ex. Glycémie"); // US.M.17
             Map<Medecin, String> specialistes = new LinkedHashMap<>();
-            int choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
+            int choix = vue.choisirOrientation(Specialite.listerLibelles());
             while (choix >= 0) {
                 String specialite = Specialite.listerLibelles().get(choix);
                 List<Medecin> candidats = new ArrayList<>();
@@ -350,7 +337,7 @@ public class MedecinController {
                         specialistes.put(candidats.get(numeroMedecin), specialite);
                     }
                 }
-                choix = choisir("Spécialité du médecin à consulter (0 pour terminer)", Specialite.listerLibelles());
+                choix = vue.choisirOrientation(Specialite.listerLibelles());
             }
             Ordonnance ordonnance = medecin.redigerOrdonnance(
                     consultations.get(numero).getIdPatient(), medicaments, analyses, specialistes);
@@ -372,7 +359,7 @@ public class MedecinController {
     // US.M.15 : agenda (rendez-vous à venir) et planning (disponibilités à venir).
     public void consulterAgenda(Medecin medecin) {
         try {
-            vue.afficherMessage("=== Mes rendez-vous à venir ===");
+            vue.afficherMessage("Mes rendez-vous à venir");
             List<RendezVous> agenda = medecin.consulterAgenda(rendezVous.lirePourMedecin(medecin.getId()));
             if (agenda.isEmpty()) {
                 vue.afficherMessage("Aucun rendez-vous.");
@@ -381,7 +368,7 @@ public class MedecinController {
                 vue.afficherMessage("- " + rdv.getCreneau() + " - " + rdv.getSpecialite() + " - " + rdv.getMotif()
                         + " - " + rdv.getStatut());
             }
-            vue.afficherMessage("=== Mon planning (disponibilités) ===");
+            vue.afficherMessage("Mon planning (disponibilités)");
             for (Specialite specialite : medecin.getSpecialites()) {
                 for (Creneau disponibilite : specialite.getDisponibilites()) {
                     if (disponibilite.estAVenir()) {
@@ -411,7 +398,7 @@ public class MedecinController {
         try {
             int nombre = blocagesAExaminer(medecin).size();
             if (nombre > 0) {
-                vue.afficherMessage("Vous avez " + nombre + " annulation(s) tardive(s) ou contestation(s) à examiner (choix 11).");
+                vue.afficherMessage("Vous avez " + nombre + " annulation(s) tardive(s) ou contestation(s) à examiner.");
             }
         } catch (IOException erreur) {
             // Rien à signaler si les rendez-vous ne peuvent pas être lus ; le choix 11 affichera l'erreur.
@@ -544,8 +531,7 @@ public class MedecinController {
             // Cas REFUSE : affiche la raison et propose de contester
             vue.afficherMessage("Statut de validation : Refusé.");
             vue.afficherMessage("Motif du refus : " + decision.detail());
-            String choix = vue.demanderTexte("1. Contester cette décision / 0. Retour").strip();
-            if (choix.equals("1")) {
+            if (vue.confirmer("Contester cette décision ?")) {
                 String justification = vue.demanderTexte("Expliquez pourquoi vous contestez ce refus");
                 moderation.enregistrerContestation(medecin.getId(), justification);
                 vue.afficherMessage("Votre contestation a été transmise à la modération.");
