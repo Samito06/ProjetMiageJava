@@ -1,10 +1,7 @@
 package view;
 
-import java.io.Console;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
-import java.util.Scanner;
 
 import model.rendezvous.Creneau;
 import model.specialite.Specialite;
@@ -14,209 +11,192 @@ import model.utilisateur.Pharmaceutique;
 import model.utilisateur.Utilisateur;
 import model.utilisateur.Moderateur;
 
-/** Vue console : affiche les messages et recueille les saisies. */
+/** Vue graphique : affiche les messages et recueille les saisies. */
 public class AccueilView {
-    private final Scanner clavier;
-    private final Console console = System.console();
+    final Fenetre page;
 
-    public AccueilView(Scanner clavier) {
-        this.clavier = clavier;
+    public AccueilView(Fenetre page) {
+        this.page = page;
     }
 
     public String demanderChoix() {
-        System.out.println();
-        System.out.println("=== DoctoPasLibre ===");
-        System.out.println("1. Creer un compte");
-        System.out.println("2. Se connecter");
-        System.out.println("3. Consulter les médecins à proximité");
-        System.out.println("4. Prendre rendez-vous");
-        System.out.println("5. Consulter les spécialités");
-        System.out.println("6. Consulter la fiche d'un médecin");
-        System.out.println("7. Espace laboratoire d'analyses (dépôt de résultats)");
-        System.out.println("0. Quitter");
-        return lireChoix();
+        page.menu("Trouver un professionnel de santé", "Connectez-vous pour prendre rendez-vous et retrouver vos documents.");
+        page.principale("2", "Se connecter");
+        page.action("1", "Créer un compte");
+        page.action("3", "Médecins à proximité");
+        page.action("5", "Explorer les spécialités");
+        page.action("6", "Consulter une fiche médecin");
+        page.action("7", "Laboratoire • Déposer un résultat");
+        page.action("0", "Quitter");
+        return page.choisir();
     }
 
     public String demanderChoixEspacePersonnel(Utilisateur utilisateur) {
-        System.out.println();
-        System.out.println("=== Espace personnel ===");
-        System.out.println("Bienvenue " + utilisateur.getPrenom() + " " + utilisateur.getNom() + " !");
-        System.out.println("1. Configuration du compte");
-        System.out.println("2. Se déconnecter");
-        if (utilisateur instanceof Medecin) {
-            System.out.println("3. Gérer mes spécialités");
-            System.out.println("4. Fournir un diplôme ou une certification");
-            System.out.println("5. Définir mes disponibilités");
-            System.out.println("6. Définir mes honoraires");
-            System.out.println("7. Rédiger une ordonnance");
-            System.out.println("8. Renseigner l'adresse et la position du cabinet");
-            System.out.println("9. Mes résultats d'analyses");
-            System.out.println("10. Consulter mon agenda");
-            System.out.println("11. Annulations tardives et blocages");
-            System.out.println("12. Statut de validation / Contester un refus");
-        }
-        System.out.println("0. Quitter");
-        return lireChoix();
+        page.menu("Espace médecin", "Bienvenue, Dr " + utilisateur.getPrenom() + " " + utilisateur.getNom());
+        page.principale("10", "Mon agenda");
+        page.action("5", "Mes disponibilités");
+        page.action("3", "Mes spécialités");
+        page.action("6", "Mes honoraires");
+        page.action("7", "Rédiger une ordonnance");
+        page.action("9", "Résultats d’analyses");
+        page.action("8", "Adresse et position du cabinet");
+        page.action("11", "Annulations tardives et blocages");
+        page.action("4", "Diplômes et certifications");
+        page.action("12", "Validation et contestation");
+        page.action("1", "Mon compte");
+        page.action("2", "Se déconnecter");
+        return page.choisir();
     }
 
     public void afficherCatalogueSpecialites(List<String> specialites) {
-        System.out.println();
-        System.out.println("=== Spécialités proposées ===");
+        page.titre("Spécialités proposées");
         for (String specialite : specialites) {
-            System.out.println("- " + specialite);
+            page.ligne("- " + specialite);
         }
     }
 
     public void afficherMedecinProche(Medecin medecin, double distance, Creneau creneau) {
-        System.out.printf(Locale.FRANCE, "Dr %s %s à %.1f km%s. Prochain créneau libre : %s%n", medecin.getPrenom(),
+        page.ligne(String.format(Locale.FRANCE, "Dr %s %s à %.1f km%s. Prochain créneau libre : %s", medecin.getPrenom(),
                 medecin.getNom(), distance, medecin.getAdresseCabinet() == null ? "" : " (" + medecin.getAdresseCabinet() + ")",
-                creneau);
+                creneau));
     }
 
     public void afficherEnteteFicheMedecin(Medecin medecin) {
-        System.out.println();
-        System.out.println("=== Fiche médecin ===");
-        System.out.println("Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        page.titre("Fiche médecin");
+        page.ligne("Dr " + medecin.getPrenom() + " " + medecin.getNom());
         if (medecin.getAdresseCabinet() != null) {
-            System.out.println("Cabinet : " + medecin.getAdresseCabinet());
+            page.ligne("Cabinet : " + medecin.getAdresseCabinet());
         }
         if (medecin.getSpecialites().isEmpty()) {
-            System.out.println("Aucune spécialité renseignée.");
+            page.ligne("Aucune spécialité renseignée.");
         }
     }
 
     public void afficherSpecialiteFiche(Specialite specialite, Creneau prochain) {
-        System.out.println("- " + specialite.getLibelle());
+        page.ligne("- " + specialite.getLibelle());
         String honoraires = "non renseignés";
         if (specialite.getHonoraires() != null) {
             honoraires = specialite.getHonoraires().toPlainString() + " €";
         }
-        System.out.println("  Honoraires : " + honoraires);
+        page.ligne("  Honoraires : " + honoraires);
         if (prochain == null) {
-            System.out.println("  Aucun créneau libre à venir.");
+            page.ligne("  Aucun créneau libre à venir.");
         } else {
-            System.out.println("  Prochain créneau libre : " + prochain);
+            page.ligne("  Prochain créneau libre : " + prochain);
         }
     }
 
     public String demanderChoixConfigurationCompte(Utilisateur utilisateur) {
-        System.out.println();
-        System.out.println("=== Configuration du compte ===");
-        System.out.println("Nom : " + utilisateur.getNom());
-        System.out.println("Prénom : " + utilisateur.getPrenom());
-        System.out.println("Date de naissance : " + utilisateur.getDateNaissance());
-        System.out.println("Adresse e-mail : " + utilisateur.getEmail());
+        page.menu("Configuration du compte");
+        page.ligne("Nom : " + utilisateur.getNom());
+        page.ligne("Prénom : " + utilisateur.getPrenom());
+        page.ligne("Date de naissance : " + utilisateur.getDateNaissance());
+        page.ligne("Adresse e-mail : " + utilisateur.getEmail());
         if (utilisateur instanceof Medecin) {
-            System.out.println("Profil : médecin");
+            page.ligne("Profil : médecin");
         } else if (utilisateur instanceof Pharmaceutique) {
-            System.out.println("Profil : pharmaceutique");
+            page.ligne("Profil : pharmaceutique");
         } else if (utilisateur instanceof Moderateur) {
-            System.out.println("Profil : modérateur");
+            page.ligne("Profil : modérateur");
         } else {
-            System.out.println("Profil : patient");
+            page.ligne("Profil : patient");
         }
-        System.out.println("1. Modifier mes informations personnelles");
-        System.out.println("2. Supprimer mon compte et demander l’effacement de mes données");
-        System.out.println("3. Données personnelles et consentements");
-        System.out.println("0. Retour");
-        return lireChoix();
+        page.action("1", "Modifier mes informations personnelles");
+        page.action("2", "Supprimer mon compte");
+        page.action("3", "Données personnelles et consentements");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
     public String demanderChoixDonneesPersonnelles() {
-        System.out.println();
-        System.out.println("=== Données personnelles et consentements ===");
-        System.out.println("1. Consulter mes données");
-        System.out.println("2. Exporter mes données");
-        System.out.println("3. Modifier mes consentements");
-        System.out.println("0. Retour");
-        return lireChoix();
+        page.menu("Données personnelles et consentements");
+        page.action("1", "Consulter mes données");
+        page.action("2", "Exporter mes données");
+        page.action("3", "Modifier mes consentements");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
     public String demanderChoixConsentement(Utilisateur utilisateur, List<Consentement> proposes) {
-        System.out.println();
-        System.out.println("=== Mes consentements ===");
+        page.menu("Mes consentements");
         for (int i = 0; i < proposes.size(); i++) {
             Consentement consentement = proposes.get(i);
             String etat = utilisateur.aConsenti(consentement) ? "oui" : "non";
-            System.out.println((i + 1) + ". " + consentement.getDescription() + " [" + etat + "]");
+            page.action(String.valueOf(i + 1), consentement.getDescription() + " [" + etat + "]");
         }
-        System.out.println("Choisis un numéro pour donner ou retirer le consentement.");
-        System.out.println("0. Retour");
-        return lireChoix();
+        page.ligne("Sélectionnez un consentement pour modifier votre choix.");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
     public boolean confirmerSuppressionCompte() {
-        System.out.println("La suppression du compte est définitive et ferme ta session.");
-        System.out.println("Les données associées feront l’objet d’une demande d’effacement à traiter.");
-        return demanderTexte("Tape SUPPRIMER pour confirmer, ou appuie sur Entrée pour annuler")
+        page.ligne("La suppression du compte est définitive et ferme ta session.");
+        page.ligne("Les données associées feront l’objet d’une demande d’effacement à traiter.");
+        return demanderTexte("Saisissez SUPPRIMER pour confirmer")
                 .strip().equals("SUPPRIMER");
     }
 
     // US.M.01
     public String demanderChoixSpecialites(List<Specialite> specialites) {
-        System.out.println();
-        System.out.println("=== Mes spécialités ===");
+        page.menu("Mes spécialités");
         if (specialites.isEmpty()) {
-            System.out.println("Vous n'êtes référencé dans aucune spécialité.");
+            page.ligne("Vous n'êtes référencé dans aucune spécialité.");
         } else {
             for (Specialite specialite : specialites) {
-                System.out.println("- " + specialite.getLibelle());
+                page.ligne("- " + specialite.getLibelle());
             }
         }
-        System.out.println("1. Ajouter une spécialité");
-        System.out.println("2. Retirer une spécialité");
-        System.out.println("0. Retour");
-        return lireChoix();
+        page.action("1", "Ajouter une spécialité");
+        page.action("2", "Retirer une spécialité");
+        page.action("0", "Retour");
+        return page.choisir();
     }
 
-    public void afficherListeNumerotee(String titre, List<String> elements) {
-        System.out.println();
-        System.out.println(titre + " :");
-        for (int i = 0; i < elements.size(); i++) {
-            System.out.println((i + 1) + ". " + elements.get(i));
-        }
-        System.out.println("0. Annuler");
+    public int selection(String titre, List<String> elements) {
+        return page.selection(titre, elements);
     }
 
-    private String lireChoix() {
-        return lireChoix("Votre choix");
-    }
-
-    private String lireChoix(String libelle) {
-        try {
-            return demanderTexte(libelle).strip();
-        } catch (NoSuchElementException erreur) {
-            return "0";
-        }
+    public int choisirOrientation(List<String> specialites) {
+        page.titre("Orienter vers un spécialiste");
+        for (int i = 0; i < specialites.size(); i++) page.action(String.valueOf(i + 1), specialites.get(i));
+        page.principale("0", "Terminer et enregistrer l’ordonnance");
+        return Integer.parseInt(page.choisir()) - 1;
     }
 
     public String demanderTexte(String libelle) {
-        String saisie;
-        if (console != null) {
-            saisie = console.readLine("%s : ", libelle);
-        } else {
-            System.out.print(libelle + " : ");
-            saisie = clavier.hasNextLine() ? clavier.nextLine() : null;
-        }
-        if (saisie == null) {
-            throw new NoSuchElementException();
-        }
-        return saisie;
+        return champs("Saisie", libelle)[0];
+    }
+
+    public String[] champs(String titre, String... libelles) {
+        return page.champs(titre, libelles);
+    }
+
+    private static final String[] PROFIL = {"Nom", "Prénom", "Date de naissance (AAAA-MM-JJ)", "Adresse e-mail"};
+
+    public Fenetre.Saisie connexion() {
+        return page.formulaire("Connexion", "Se connecter", new String[]{"Adresse e-mail"}, new String[1], false, true);
+    }
+
+    public Fenetre.Saisie inscription() {
+        return page.formulaire("Créer un compte", "Créer mon compte", PROFIL, new String[4], true, true);
+    }
+
+    public String[] profil(Utilisateur utilisateur) {
+        String[] valeurs = {utilisateur.getNom(), utilisateur.getPrenom(),
+                utilisateur.getDateNaissance().toString(), utilisateur.getEmail()};
+        return page.formulaire("Modifier mon profil", "Enregistrer", PROFIL, valeurs, false, false).valeurs();
     }
 
     public char[] demanderMotDePasse() {
-        if (console == null) {
-            return demanderTexte("Mot de passe (saisie visible)").toCharArray();
-        }
-        char[] saisie = console.readPassword("Mot de passe : ");
-        if (saisie == null) {
-            throw new NoSuchElementException();
-        }
-        return saisie;
+        return page.formulaire("Vérifier mon identité", "Supprimer mon compte",
+                new String[0], new String[0], false, true).motDePasse();
+    }
+
+    public boolean confirmer(String question) {
+        return page.confirmer(question);
     }
 
     public void afficherMessage(String message) {
-        System.out.println(message);
+        page.ligne(message);
     }
 }
-

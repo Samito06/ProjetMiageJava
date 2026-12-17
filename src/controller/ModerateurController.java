@@ -3,6 +3,7 @@ package controller;
 import java.io.IOException;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.concurrent.CancellationException;
 
 import model.utilisateur.Medecin;
 import model.utilisateur.Moderateur;
@@ -54,9 +55,11 @@ public class ModerateurController {
                         continuer = false;
                         break;
                     default:
-                        vue.afficherMessage("Choix invalide. Saisis un nombre de 0 à 4.");
+                        vue.afficherMessage("Choix invalide.");
                         break;
                 }
+            } catch (CancellationException annulation) {
+                continue;
             } catch (IllegalArgumentException erreur) {
                 vue.afficherMessage("Erreur : " + erreur.getMessage());
             } catch (NoSuchElementException erreur) {
@@ -102,7 +105,7 @@ public class ModerateurController {
 
         vue.afficherDossiersEnAttente(enAttente, moderateur);
         try {
-            int numero = Integer.parseInt(vue.demanderTexte("Numéro du dossier à traiter (0 pour retour)").strip());
+            int numero = vue.selection();
             if (numero == 0) {
                 return;
             }
@@ -172,7 +175,7 @@ public class ModerateurController {
 
         vue.afficherListeMedecins(medecins, moderateur);
         try {
-            int numero = Integer.parseInt(vue.demanderTexte("Numéro du médecin").strip());
+            int numero = vue.selection();
             if (numero == 0) {
                 return null;
             }

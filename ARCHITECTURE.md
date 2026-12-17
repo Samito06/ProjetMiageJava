@@ -35,7 +35,11 @@ data/
 
 La vue recueille une action, le contrôleur appelle le modèle, puis le résultat revient à la vue. La persistance intervient pour lire ou sauvegarder les données.
 
-Les règles métier restent dans le modèle ; les vues ne manipulent pas directement les fichiers JSON. `Main` sert uniquement à démarrer et assembler les composants.
+Une fenêtre Swing affiche successivement les menus, les formulaires et les résultats. Les vues préparent la page avec `Fenetre`. La méthode `choisir()` associe chaque bouton à un code interne du contrôleur. Les formulaires regroupent plusieurs champs et renvoient les valeurs à la validation.
+
+`Main` exécute les contrôleurs sur un fil distinct pour que les lectures de fichiers et l’attente d’un choix ne bloquent pas Swing. Seul le fil d’événements Swing manipule les composants. Un clic termine le `CompletableFuture` de la page courante. L’annulation d’un formulaire renvoie au menu via `CancellationException`.
+
+Les règles métier restent dans le modèle. Les vues ne manipulent pas directement les fichiers JSON. `Main` sert uniquement à démarrer et assembler les composants.
 
 L’inscription crée un compte patient ou médecin. Pour la connexion, `Utilisateur.seConnecter(...)` recherche le compte par e-mail et vérifie l’empreinte du mot de passe. Le contrôleur ouvre ensuite l’espace personnel.
 

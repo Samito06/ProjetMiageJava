@@ -46,12 +46,7 @@ public class RechercheMedecinController {
             return;
         }
         List<Medecin> medecins = rendezVousController.medecinsDeLaSpecialite(specialite);
-        vue.afficherMedecins(medecins);
-        if (medecins.isEmpty()) {
-            return;
-        }
-        int numero = RendezVousController.lireNumero(
-                vue.demanderTexte("Numéro du médecin (0 pour revenir)"), medecins.size());
+        int numero = vue.choisirMedecin(medecins);
         if (numero != 0) {
             afficherFiche(medecins.get(numero - 1));
         }
@@ -67,28 +62,27 @@ public class RechercheMedecinController {
     }
 
     // ===== US.P.S+.4 : recherche avancée (santé+) =====
-    // Pas de vraie carte dans la console : on la remplace par une position et une distance maximum.
     // Pour la distance, on réutilise Position.distanceVers de Yoann (US.U.NI.4).
     public void rechercheAvancee(Patient patient) {
         // 1. Les filtres (vide = pas de filtre)
-        vue.afficherListe("Spécialités", Specialite.listerLibelles());
-        List<Integer> numeros = lireNumeros(
-                vue.demanderTexte("Spécialités, séparées par des virgules (ex. 1,3)"), Specialite.listerLibelles().size());
+        List<Integer> numeros = vue.selectionMultiple("Spécialités", Specialite.listerLibelles());
         if (numeros.isEmpty()) {
             throw new IllegalArgumentException("Choisissez au moins une spécialité.");
         }
         List<DayOfWeek> jours = new ArrayList<>();
-        for (int jour : lireNumeros(vue.demanderTexte("Jours, 1 = lundi ... 7 = dimanche (ex. 1,3 ; vide = tous)"), 7)) {
+        for (int jour : vue.selectionMultiple("Jours souhaités (aucune sélection = tous)",
+                List.of("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"))) {
             jours.add(DayOfWeek.of(jour));
         }
-        LocalTime heureMin = lireHeureOuVide(vue.demanderTexte("À partir de quelle heure (vide = peu importe)"));
-        LocalTime heureMax = lireHeureOuVide(vue.demanderTexte("Jusqu'à quelle heure (vide = peu importe)"));
+        String[] filtres = vue.champs("Filtres facultatifs", "Heure de début", "Heure de fin", "Distance maximum en km");
+        LocalTime heureMin = lireHeureOuVide(filtres[0].strip());
+        LocalTime heureMax = lireHeureOuVide(filtres[1].strip());
         if (heureMin != null && heureMax != null && !heureMin.isBefore(heureMax)) {
             throw new IllegalArgumentException("L'heure de début doit être avant l'heure de fin.");
         }
         Position maPosition = null;
         double rayon = 0;
-        String distanceMax = vue.demanderTexte("Distance maximum en km (vide = peu importe)");
+        String distanceMax = filtres[2].strip();
         if (!distanceMax.isEmpty()) {
             rayon = lireRayon(distanceMax);
             maPosition = demanderPosition();
@@ -179,9 +173,7 @@ public class RechercheMedecinController {
             }
             lignes.add(ligne + " - prochain créneau : " + resultat.creneau());
         }
-        vue.afficherListe("Résultats de la recherche", lignes);
-        int numero = RendezVousController.lireNumero(
-                vue.demanderTexte("Numéro pour voir la fiche (0 pour revenir)"), resultats.size());
+        int numero = vue.selection("Résultats de la recherche", lignes);
         if (numero != 0) {
             afficherFiche(resultats.get(numero - 1).medecin());
         }
@@ -190,8 +182,9 @@ public class RechercheMedecinController {
     // La position est donnée en degrés, par exemple 43,6045 et 1,4440 pour Toulouse
     private Position demanderPosition() {
         vue.afficherMessage("Votre position sert seulement à calculer la distance des cabinets, elle n'est pas gardée.");
-        double latitude = lireDecimal(vue.demanderTexte("Ma latitude (ex. 43,6045)"));
-        double longitude = lireDecimal(vue.demanderTexte("Ma longitude (ex. 1,4440)"));
+        String[] valeurs = vue.champs("Ma position", "Latitude (ex. 43,6045)", "Longitude (ex. 1,4440)");
+        double latitude = lireDecimal(valeurs[0]);
+        double longitude = lireDecimal(valeurs[1]);
         return new Position(latitude, longitude); // le constructeur vérifie les valeurs
     }
 
@@ -217,21 +210,5 @@ public class RechercheMedecinController {
             return null;
         }
         return PatientController.lireHeure(saisie);
-    }
-
-    // "1,3" -> la liste [1, 3] (liste vide si rien n'est saisi)
-    private List<Integer> lireNumeros(String saisie, int max) {
-        List<Integer> numeros = new ArrayList<>();
-        if (saisie.isEmpty()) {
-            return numeros;
-        }
-        for (String morceau : saisie.split(",")) {
-            int numero = RendezVousController.lireNumero(morceau.strip(), max);
-            if (numero == 0) {
-                throw new IllegalArgumentException("Numéro inexistant.");
-            }
-            numeros.add(numero);
-        }
-        return numeros;
     }
 }

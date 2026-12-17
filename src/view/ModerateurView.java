@@ -5,94 +5,89 @@ import java.util.List;
 import model.utilisateur.Medecin;
 import model.utilisateur.Moderateur;
 
-/** Vue console de l'espace modérateur : affiche les menus, médecins et documents. */
+/** Vue graphique de l'espace modérateur : affiche les menus, médecins et documents. */
 public class ModerateurView {
     private final AccueilView vue;
+    private final Fenetre page;
 
     public ModerateurView(AccueilView vue) {
         this.vue = vue;
+        this.page = vue.page;
     }
 
     public String demanderChoix(Moderateur moderateur) {
-        System.out.println();
-        System.out.println("=== Espace modérateur ===");
-        System.out.println("Bienvenue " + moderateur.getPrenom() + " " + moderateur.getNom() + " !");
-        System.out.println("1. Vérifier les documents d'un médecin");
-        System.out.println("2. Valider ou refuser le profil d'un médecin");
-        System.out.println("3. Consulter les dossiers en attente");
-        System.out.println("4. Configuration du compte");
-        System.out.println("0. Se déconnecter");
-        return vue.demanderTexte("Votre choix").strip();
+        page.menu("Espace modérateur", "Bienvenue " + moderateur.getPrenom() + " " + moderateur.getNom() + " !");
+        page.action("1", "Vérifier les documents d'un médecin");
+        page.action("2", "Valider ou refuser le profil d'un médecin");
+        page.action("3", "Consulter les dossiers en attente");
+        page.action("4", "Configuration du compte");
+        page.action("0", "Se déconnecter");
+        return page.choisir();
     }
 
     // US.MR.4 : affiche uniquement les dossiers en attente (et contestés), dans l'ordre organisé
     public void afficherDossiersEnAttente(List<Medecin> dossiersEnAttente, Moderateur moderateur) {
-        System.out.println();
-        System.out.println("=== Dossiers en attente de vérification ===");
+        page.titre("Dossiers en attente de vérification");
         for (int i = 0; i < dossiersEnAttente.size(); i++) {
             Medecin m = dossiersEnAttente.get(i);
             int nbDocs = m.getCertifications().size();
             String infoDocs = nbDocs == 0 ? "aucun document" : nbDocs + " document(s) fourni(s)";
             String etiquette = moderateur.estMedecinConteste(m) ? " [CONTESTÉ]" : "";
-            System.out.println((i + 1) + ". Dr " + m.getPrenom() + " " + m.getNom()
+            page.action(String.valueOf(i + 1), "Dr " + m.getPrenom() + " " + m.getNom()
                     + " (" + m.getEmail() + ") - " + infoDocs + etiquette);
         }
-        System.out.println("0. Retour");
+        page.action("0", "Retour");
     }
 
     public void afficherListeMedecins(List<Medecin> medecins, Moderateur moderateur) {
-        System.out.println();
-        System.out.println("Médecins inscrits :");
+        page.ligne("Médecins inscrits :");
         for (int i = 0; i < medecins.size(); i++) {
             Medecin m = medecins.get(i);
             String statut = moderateur.getStatutDossier(m);
-            System.out.println((i + 1) + ". Dr " + m.getPrenom() + " " + m.getNom()
+            page.action(String.valueOf(i + 1), "Dr " + m.getPrenom() + " " + m.getNom()
                     + " (" + m.getEmail() + ") - [" + statut + "]");
         }
-        System.out.println("0. Annuler");
+        page.action("0", "Annuler");
     }
 
     public void afficherDocumentsMedecin(Medecin medecin, List<String> documents, Moderateur moderateur) {
-        System.out.println();
-        System.out.println("=== Dossier de Dr " + medecin.getPrenom() + " " + medecin.getNom() + " ===");
-        System.out.println("Statut : " + moderateur.getStatutDossier(medecin));
+        page.titre("Dossier de Dr " + medecin.getPrenom() + " " + medecin.getNom());
+        page.ligne("Statut : " + moderateur.getStatutDossier(medecin));
         if (moderateur.getMentionVerification(medecin) != null) {
-            System.out.println("Trace : " + moderateur.getMentionVerification(medecin));
+            page.ligne("Trace : " + moderateur.getMentionVerification(medecin));
         }
         if (moderateur.getMotifRefus(medecin) != null) {
-            System.out.println("Motif du refus : " + moderateur.getMotifRefus(medecin));
+            page.ligne("Motif du refus : " + moderateur.getMotifRefus(medecin));
         }
         if (moderateur.getContestation(medecin) != null) {
-            System.out.println("Contestation du médecin : " + moderateur.getContestation(medecin));
+            page.ligne("Contestation du médecin : " + moderateur.getContestation(medecin));
         }
         if (documents.isEmpty()) {
-            System.out.println("Documents fournis : aucun");
+            page.ligne("Documents fournis : aucun");
         } else {
-            System.out.println("Documents fournis :");
+            page.ligne("Documents fournis :");
             for (String doc : documents) {
-                System.out.println("- " + doc);
+                page.ligne("- " + doc);
             }
         }
     }
 
     public String demanderDecision() {
-        System.out.println();
-        System.out.println("Décision :");
-        System.out.println("1. Accepter le profil");
-        System.out.println("2. Refuser le profil");
-        System.out.println("0. Annuler");
-        return vue.demanderTexte("Votre choix").strip();
+        page.ligne("Décision");
+        page.action("1", "Accepter le profil");
+        page.action("2", "Refuser le profil");
+        page.action("0", "Annuler");
+        return page.choisir();
     }
 
     // US.MR.5 : choix d'un motif de refus (prédéfini ou saisie libre)
     public String demanderMotifRefus() {
-        System.out.println();
-        System.out.println("Motif du refus :");
-        System.out.println("1. Document illisible ou incomplet");
-        System.out.println("2. Diplôme non reconnu ou invalide");
-        System.out.println("3. Document manquant");
-        System.out.println("4. Autre motif (saisie libre)");
-        String choix = vue.demanderTexte("Votre choix").strip();
+        page.titre("Motif du refus");
+        page.action("1", "Document illisible ou incomplet");
+        page.action("2", "Diplôme non reconnu ou invalide");
+        page.action("3", "Document manquant");
+        page.action("4", "Autre motif (saisie libre)");
+        String choix = page.choisir();
         switch (choix) {
             case "1":
                 return "Document illisible ou incomplet";
@@ -107,8 +102,8 @@ public class ModerateurView {
         }
     }
 
-    public String demanderTexte(String libelle) {
-        return vue.demanderTexte(libelle);
+    public int selection() {
+        return Integer.parseInt(page.choisir());
     }
 
     public void afficherMessage(String message) {

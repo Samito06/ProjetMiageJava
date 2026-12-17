@@ -72,11 +72,7 @@ public class RendezVousController {
             return;
         }
         List<Medecin> medecins = medecinsDeLaSpecialite(specialite);
-        vue.afficherMedecins(medecins);
-        if (medecins.isEmpty()) {
-            return;
-        }
-        int numero = lireNumero(vue.demanderTexte("Numéro du médecin (0 pour annuler)"), medecins.size());
+        int numero = vue.choisirMedecin(medecins);
         if (numero == 0) {
             return;
         }
@@ -88,11 +84,11 @@ public class RendezVousController {
         }
 
         // 3. Le jour, l'heure et le motif
-        LocalDate jour = lireDate(vue.demanderTexte("Date (JJ/MM/AAAA)"));
-        LocalTime heure = PatientController.lireHeure(vue.demanderTexte("Heure (ex. 09:30)"));
+        String[] saisie = vue.consultation(medecin, specialite);
+        LocalDate jour = lireDate(saisie[0].strip());
+        LocalTime heure = PatientController.lireHeure(saisie[1]);
         Creneau creneau = Creneau.consultation(jour, heure);
-        vue.afficherMessage("Le motif sera lu par le médecin pour préparer la consultation : écrivez seulement le nécessaire.");
-        String motif = vue.demanderTexte("Motif de la consultation");
+        String motif = saisie[2].strip();
 
         // 4. On vérifie que le médecin est disponible (US.M.03) et que le médecin et le patient sont libres
         try {
@@ -135,11 +131,11 @@ public class RendezVousController {
                 aVenir.add(rdv);
             }
         }
-        vue.afficherRendezVous("Mes rendez-vous à venir", aVenir);
         if (aVenir.isEmpty()) {
+            vue.afficherMessage("Aucun rendez-vous à venir.");
             return;
         }
-        int numero = lireNumero(vue.demanderTexte("Numéro du rendez-vous à annuler (0 pour revenir)"), aVenir.size());
+        int numero = vue.selection("Quel rendez-vous annuler ?", aVenir.stream().map(Object::toString).toList());
         if (numero == 0) {
             return;
         }
@@ -220,8 +216,7 @@ public class RendezVousController {
     // (sans "private" : RechercheMedecinController s'en sert aussi)
     String choisirSpecialite() {
         List<String> libelles = Specialite.listerLibelles();
-        vue.afficherListe("Spécialités", libelles);
-        int numero = lireNumero(vue.demanderTexte("Numéro de la spécialité (0 pour annuler)"), libelles.size());
+        int numero = vue.selection("Spécialités", libelles);
         if (numero == 0) {
             return null;
         }
@@ -243,20 +238,6 @@ public class RendezVousController {
             vue.afficherMessage("Impossible de lire la liste des médecins : " + erreur.getMessage());
         }
         return resultat;
-    }
-
-    // Lit un numéro entre 0 et max (0 = annuler)
-    static int lireNumero(String saisie, int max) {
-        int numero;
-        try {
-            numero = Integer.parseInt(saisie);
-        } catch (NumberFormatException erreur) {
-            throw new IllegalArgumentException("Merci d'entrer un nombre.");
-        }
-        if (numero < 0 || numero > max) {
-            throw new IllegalArgumentException("Numéro inexistant.");
-        }
-        return numero;
     }
 
     // "21/12/2026" -> une date
