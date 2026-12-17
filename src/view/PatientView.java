@@ -38,6 +38,7 @@ public class PatientView {
             System.out.println("Abonnement : santé (gratuit)");
             System.out.println("1. Souscrire à santé+ (" + Patient.PRIX_SANTE_PLUS + " €)");
             System.out.println("2. Consulter mon historique de rendez-vous");
+            System.out.println("3. Mes documents (factures, ordonnances et analyses)");
             System.out.println("4. Configuration du compte");
         }
         // Rendez-vous : pour tous les patients, santé et santé+ (des lettres pour ne pas gêner les numéros)
@@ -61,10 +62,10 @@ public class PatientView {
 
     public void afficherInfosAdministratives(PatientSantePlus patient) {
         System.out.println("IBAN : " + patient.getIbanMasque());
-        System.out.println("N° de sécurité sociale : " + patient.getNumeroSecuMasque());
         // tant que rien n'est renseigné, getMutuelle() renvoie null : on affiche un texte plus clair
         String mutuelle = patient.getMutuelle() == null ? "non renseignée" : patient.getMutuelle();
         System.out.println("Mutuelle : " + mutuelle);
+        System.out.println("Pensez à votre carte Vitale ou à l'appli carte Vitale");
     }
 
     // US.P.S.6 : la liste de tous les rendez-vous du patient
@@ -84,8 +85,8 @@ public class PatientView {
         }
     }
 
-    // US.P.S+.7 : mes documents. Un rendez-vous payé = une facture.
-    public void afficherDocuments(PatientSantePlus patient, List<Ordonnance> ordonnances) {
+    // US.P.S+.7 : mes documents, pour tous les patients. Un rendez-vous payé = une facture.
+    public void afficherDocuments(Patient patient, List<Ordonnance> ordonnances) {
         System.out.println();
         System.out.println("--- Mes factures ---");
         int nombre = 0;
@@ -193,7 +194,7 @@ public class PatientView {
     }
 
     public boolean confirmer(String question) {
-        String reponse = vue.demanderTexte(question + " (o/n)").strip();
+        String reponse = vue.demanderTexte(question + " (o/N)").strip(); // N en majuscule : Entrée = non
         return reponse.equalsIgnoreCase("o");
     }
 

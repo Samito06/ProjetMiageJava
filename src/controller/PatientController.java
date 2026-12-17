@@ -102,6 +102,9 @@ public class PatientController {
             case "2": // US.P.S.6 : historique
                 vue.afficherHistorique(patient);
                 return patient;
+            case "3": // mes documents : tous les patients ont accès à leurs données de santé
+                vue.afficherDocuments(patient, chercherOrdonnances(patient));
+                return patient;
             default:
                 vue.afficherMessage("Choix invalide.");
                 return patient;
@@ -150,10 +153,22 @@ public class PatientController {
 
     // US.P.S+.8 : utilisé par le menu santé+ (choix 1) et par la configuration du compte (US.P.S+.2)
     private void renseignerInfosAdministratives(PatientSantePlus patient) {
-        String iban = vue.demanderTexte("IBAN");
-        String mutuelle = vue.demanderTexte("Mutuelle");
-        String numeroSecu = vue.demanderTexte("N° de sécurité sociale");
-        patient.renseignerInfosAdministratives(iban, mutuelle, numeroSecu);
+        // RGPD : on explique à quoi sert chaque donnée, et on ne la garde que si le patient répond oui
+        vue.afficherMessage("Si vous répondez non, la donnée n'est pas gardée (et elle est effacée si elle l'était déjà).");
+
+        vue.afficherMessage("IBAN : il sert seulement au paiement automatique de vos consultations.");
+        if (vue.confirmer("Voulez-vous enregistrer votre IBAN ?")) {
+            patient.enregistrerIban(vue.demanderTexte("IBAN"));
+        } else {
+            patient.effacerIban();
+        }
+
+        vue.afficherMessage("Mutuelle : elle sert au remboursement complémentaire de vos consultations.");
+        if (vue.confirmer("Voulez-vous enregistrer votre mutuelle ?")) {
+            patient.enregistrerMutuelle(vue.demanderTexte("Mutuelle"));
+        } else {
+            patient.effacerMutuelle();
+        }
         vue.afficherInfosAdministratives(patient);
     }
 
@@ -286,6 +301,7 @@ public class PatientController {
             String choix = vue.demanderChoixDisponibilites();
             try {
                 if (choix.equalsIgnoreCase("a")) {
+                    vue.afficherMessage("Vos disponibilités servent à la réservation semi-automatique de vos rendez-vous.");
                     DayOfWeek jour = lireJour(vue.demanderTexte("Jour (1 = lundi ... 7 = dimanche)"));
                     LocalTime debut = lireHeure(vue.demanderTexte("Heure de début (ex. 09:00)"));
                     LocalTime fin = lireHeure(vue.demanderTexte("Heure de fin (ex. 12:00)"));

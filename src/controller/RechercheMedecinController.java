@@ -189,6 +189,7 @@ public class RechercheMedecinController {
 
     // La position est donnée en degrés, par exemple 43,6045 et 1,4440 pour Toulouse
     private Position demanderPosition() {
+        vue.afficherMessage("Votre position sert seulement à calculer la distance des cabinets, elle n'est pas gardée.");
         double latitude = lireDecimal(vue.demanderTexte("Ma latitude (ex. 43,6045)"));
         double longitude = lireDecimal(vue.demanderTexte("Ma longitude (ex. 1,4440)"));
         return new Position(latitude, longitude); // le constructeur vérifie les valeurs

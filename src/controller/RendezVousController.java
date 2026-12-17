@@ -91,6 +91,7 @@ public class RendezVousController {
         LocalDate jour = lireDate(vue.demanderTexte("Date (JJ/MM/AAAA)"));
         LocalTime heure = PatientController.lireHeure(vue.demanderTexte("Heure (ex. 09:30)"));
         Creneau creneau = Creneau.consultation(jour, heure);
+        vue.afficherMessage("Le motif sera lu par le médecin pour préparer la consultation : écrivez seulement le nécessaire.");
         String motif = vue.demanderTexte("Motif de la consultation");
 
         // 4. On vérifie que le médecin est disponible (US.M.03) et que le médecin et le patient sont libres
@@ -112,6 +113,8 @@ public class RendezVousController {
             // 5. On crée le rendez-vous (le constructeur vérifie le motif et la date)
             RendezVous rdv = new RendezVous(patient.getId(), medecin.getId(),
                     medecin.getNom() + " " + medecin.getPrenom(), specialite, creneau, motif);
+            // Le patient connaît la règle d'annulation du médecin AVANT de confirmer
+            vue.afficherMessage("Règle d'annulation du médecin : " + POLITIQUE_PAR_DEFAUT.getDescription());
             if (!vue.confirmer("Confirmer le rendez-vous du " + creneau + " ?")) {
                 vue.afficherMessage("Rendez-vous non pris.");
                 return;
