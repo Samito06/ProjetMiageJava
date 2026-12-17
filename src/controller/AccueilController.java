@@ -89,6 +89,9 @@ public class AccueilController {
             moderateurs.ouvrirEspace(moderateur);
             return true;
         }
+        if (utilisateur instanceof Medecin medecin) {
+            medecins.signalerAnnulationsTardives(medecin);
+        }
         while (true) {
             String choix = vue.demanderChoixEspacePersonnel(utilisateur);
             if (choix.equals("1")) {
@@ -114,6 +117,8 @@ public class AccueilController {
                 medecins.consulterResultatsAnalyses(medecin);
             } else if (choix.equals("10") && utilisateur instanceof Medecin medecin) {
                 medecins.consulterAgenda(medecin);
+            } else if (choix.equals("11") && utilisateur instanceof Medecin medecin) {
+                medecins.deciderBlocages(medecin);
             } else if (choix.equals("0")) {
                 return false;
             } else {

@@ -1,8 +1,8 @@
 package model.rendezvous;
 
 /**
- * US.P.S.8 : si le patient annule trop tard, le médecin le bloque :
- * le patient ne peut plus reprendre rendez-vous avec ce médecin.
+ * US.P.S.8 : si le patient annule trop tard, le médecin est prévenu et peut le bloquer
+ * jusqu'à une date qu'il choisit ; le patient peut contester.
  */
 public class PolitiqueBlocage implements PolitiqueAnnulation {
     private final int delaiHeures;
@@ -17,12 +17,13 @@ public class PolitiqueBlocage implements PolitiqueAnnulation {
     @Override
     public void appliquer(RendezVous rendezVous) {
         if (PolitiqueSeanceDue.estTardive(rendezVous, delaiHeures)) {
-            rendezVous.rendreBloquant();
+            rendezVous.signalerAnnulationTardive();
         }
     }
 
     @Override
     public String getDescription() {
-        return "Annulation moins de " + delaiHeures + " h avant : vous ne pourrez plus prendre rendez-vous avec ce médecin.";
+        return "Annulation moins de " + delaiHeures + " h avant : le médecin pourra vous bloquer jusqu'à une date qu'il fixe"
+                + " (blocage contestable).";
     }
 }

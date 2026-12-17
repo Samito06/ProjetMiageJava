@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +97,8 @@ public class RendezVousStorage {
                 rdv.getStatut().name(),
                 rdv.getMontantPaye().toPlainString(),
                 rdv.getMontantDu().toPlainString(),
-                String.valueOf(rdv.estBloquant()));
+                rdv.estADecider() ? "A_DECIDER" : rdv.getBloqueJusquau() == null ? "AUCUN"
+                        : (rdv.estConteste() ? "CONTESTE:" : "BLOQUE:") + rdv.getBloqueJusquau());
     }
 
     private RendezVous lireLigne(String ligne) throws IOException {
@@ -109,8 +111,11 @@ public class RendezVousStorage {
             RendezVous rdv = new RendezVous(UUID.fromString(champs[0]), UUID.fromString(champs[1]),
                     UUID.fromString(champs[2]), champs[3], champs[4], creneau, champs[7],
                     StatutRdv.valueOf(champs[8]));
-            rdv.restaurerPaiements(new BigDecimal(champs[9]), new BigDecimal(champs[10]),
-                    Boolean.parseBoolean(champs[11]));
+            rdv.restaurerPaiements(new BigDecimal(champs[9]), new BigDecimal(champs[10]));
+            // Ancien format : "true" (blocage automatique, définitif) devient une décision à prendre par le médecin
+            String blocage = champs[11];
+            LocalDate fin = blocage.contains(":") ? LocalDate.parse(blocage.substring(blocage.indexOf(':') + 1)) : null;
+            rdv.restaurerBlocage(blocage.equals("A_DECIDER") || blocage.equals("true"), fin, blocage.startsWith("CONTESTE"));
             return rdv;
         } catch (RuntimeException erreur) {
             throw new IOException("Une ligne du fichier des rendez-vous est invalide.", erreur);

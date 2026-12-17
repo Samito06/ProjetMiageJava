@@ -185,6 +185,11 @@ class RendezVous {
   - statut : StatutRdv
   - specialite : Specialite
   - montantPaye : double
+  - bloqueJusquau : LocalDate
+  - conteste : boolean
+  + signalerAnnulationTardive() : void
+  + deciderBlocage(jusquau : LocalDate) : void
+  + contester() : void
   + valider() : void
   + annuler() : void
   + marquer(statut : StatutRdv) : void
