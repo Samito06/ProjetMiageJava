@@ -1,105 +1,140 @@
 @startuml DoctoPasLibre
 skinparam classAttributeIconSize 0
 skinparam shadowing false
+set separator none
 hide empty members
-title DoctoPasLibre - Diagramme de classes (Phase 1)
+left to right direction
+title DoctoPasLibre - Diagramme de classes du modèle (état du code au 17/12/2026)
 
 note as N1
-  Getters / setters non représentés.
-  Persistance : fichiers JSON (hors diagramme).
-  US.U.NI.7 (présentation de la plateforme) : page statique, aucune méthode.
+  Reflète le code de src/model.
+  Getters, constructeurs et méthodes privées non représentés.
+  Les liens RendezVous / Ordonnance vers Patient et Medecin
+  passent par l'identifiant (UUID).
+  Architecture MVC et persistance : second diagramme plus bas.
 end note
 
 ' ================= Utilisateurs =================
+package model.utilisateur {
+
 ' US.U.NI.1-3, US.U.I.1-7
 abstract class Utilisateur {
-  # id : long
-  # nom : String
-  # prenom : String
-  # dateNaissance : LocalDate
-  # email : String
-  # motDePasse : String
-  # consentements : Map<String, Boolean>
-  # notifications : List<String>
-  + {static} creerCompte(nom : String, prenom : String, dateNaissance : LocalDate, email : String, mdp : String, role : String) : Utilisateur
-  + {static} seConnecter(email : String, mdp : String) : Utilisateur
-  + {static} reinitialiserMotDePasse(email : String) : void
-  + seDeconnecter() : void
-  + modifierProfil(nom : String, prenom : String, email : String) : void
-  + changerMotDePasse(ancien : String, nouveau : String) : void
-  + supprimerCompte() : void
-  + exporterDonnees() : String
-  + modifierConsentement(type : String, accorde : boolean) : void
-  + notifier(message : String) : void
-  + consulterNotifications() : List<String>
-  + marquerNotificationsLues() : void
+  - id : UUID
+  - nom : String
+  - prenom : String
+  - dateNaissance : LocalDate
+  - email : String
+  - consentements : EnumSet<Consentement>
+  + {static} inscrire(nom : String, prenom : String, naissance : LocalDate, email : String, role : Role, motDePasse : char[], stockage : JsonStorage) : void
+  + {static} seConnecter(email : String, motDePasse : char[], stockage : JsonStorage) : Utilisateur
+  + modifierProfil(nom : String, prenom : String, naissance : LocalDate, email : String, stockage : JsonStorage) : void
+  + consentementsProposes() : List<Consentement>
+  + aConsenti(c : Consentement) : boolean
+  + modifierConsentement(c : Consentement, accepte : boolean, stockage : JsonStorage) : void
+  + consulterDonneesPersonnelles() : String
+  + supprimerCompte(motDePasse : char[], stockage : JsonStorage) : void
 }
 
-' US.P.S.4, 6-8 + notation des médecins
+enum Role {
+  PATIENT
+  MEDECIN
+  PHARMACEUTIQUE
+  MODERATEUR
+}
+
+' US.U.I.6
+enum Consentement {
+  PARTAGE_HISTORIQUE
+  RESERVATION_AUTOMATIQUE
+  PAIEMENT_AUTOMATIQUE
+  RAPPELS_EMAIL
+  STATISTIQUES_UTILISATION
+  - description : String
+}
+
+' PBKDF2, 600 000 itérations, sel aléatoire
+class EmpreinteMotDePasse <<final>> {
+  ~ {static} calculer(motDePasse : char[]) : String
+  ~ {static} verifier(motDePasse : char[], empreinte : String) : boolean
+}
+
+' US.P.S.4, 6, 7
 class Patient {
-  - sommeDue : double
-  + prendreRendezVous(m : Medecin, s : Specialite, c : Creneau, motif : String) : RendezVous
+  + {static} PRIX_SANTE_PLUS : BigDecimal = 4.99
+  - rendezVous : List<RendezVous>
+  + souscrireSantePlus(p : Paiement) : PatientSantePlus
+  + ajouterRendezVous(rdv : RendezVous) : void
   + consulterHistorique() : List<RendezVous>
-  + noter(r : RendezVous, note : int) : void
-  + payer(montant : double) : void
-  + souscrireSantePlus() : PatientSantePlus
+  + nombreRendezVous() : int
 }
 
-' US.P.S+.1, 3-9
+' US.P.S.7, US.P.S+.1, 5, 8, 9
 class PatientSantePlus {
-  - disponibilites : List<Creneau>
   - coordonneesBancaires : String
   - mutuelle : String
-  + rechercheAvancee(ville : String, specialites : List<String>, du : LocalDate, au : LocalDate, plage : Creneau) : List<Medecin>
-  + definirDisponibilites(d : List<Creneau>) : void
-  + genererParcours(o : Ordonnance) : List<RendezVous>
-  + remplacerProposition(r : RendezVous, m : Medecin, c : Creneau) : RendezVous
-  + consulterDocuments() : List<Ordonnance>
-  + renseignerInfosAdministratives(coordonneesBancaires : String, mutuelle : String) : void
-  + payer(montant : double) : void
+  - disponibilites : List<Disponibilite>
+  - paiementsAutomatiques : List<BigDecimal>
+  + enregistrerIban(iban : String) : void
+  + effacerIban() : void
+  + getIbanMasque() : String
+  + enregistrerMutuelle(mutuelle : String) : void
+  + effacerMutuelle() : void
+  + ajouterDisponibilite(jour : DayOfWeek, debut : LocalTime, fin : LocalTime) : void
+  + supprimerDisponibilite(numero : int) : void
+  + consulterDisponibilites() : List<Disponibilite>
+  + payerResteACharge(prix : BigDecimal, rembourse : BigDecimal, p : Paiement) : BigDecimal
+  + totalPaiementsAutomatiques() : BigDecimal
   + resilierSantePlus() : Patient
 }
 
-' US.U.NI.4, 6, US.P.S.1-3, US.M.01, 05-08, 14, 15, 18
+' Disponibilité hebdomadaire du patient santé+ (US.P.S+.5)
+class Disponibilite {
+  - jour : DayOfWeek
+  - debut : LocalTime
+  - fin : LocalTime
+  + chevauche(autre : Disponibilite) : boolean
+}
+
+' US.U.NI.4, US.M.01, 03, 04, 06, 09, 10, 15-18
 class Medecin {
-  - numeroRPPS : String
-  - adresseCabinet : String
-  - note : double
-  - nombreNotes : int
-  - verifie : boolean
-  - certifications : List<String>
-  - coordonneesBancaires : String
-  - delaiAnnulationHeures : int
-  - patientsBloques : List<Patient>
   - specialites : List<Specialite>
-  - rendezVous : List<RendezVous>
-  + {static} rechercher(ville : String, specialite : String) : List<Medecin>
-  + getFiche() : String
+  - certifications : List<String>
+  - positionCabinet : Position
+  - adresseCabinet : String
   + ajouterSpecialite(s : Specialite) : void
   + supprimerSpecialite(s : Specialite) : void
-  + getSpecialites() : List<Specialite>
-  + renseignerAdresseCabinet(adresse : String) : void
-  + getAdresseCabinet() : String
-  + definirPolitiqueAnnulation(p : PolitiqueAnnulation, delaiHeures : int) : void
+  + exerce(specialite : String) : boolean
   + fournirCertifications(documents : List<String>) : void
-  + getCertifications() : List<String>
+  + supprimerCertifications() : void
   + ajouterDisponibilite(s : Specialite, c : Creneau) : void
   + estDisponible(specialite : String, c : Creneau) : boolean
-  + renseignerCoordonneesBancaires(iban : String) : void
-  + passerPremium(s : Specialite) : void
-  + ajouterRendezVous(rdv : RendezVous) : void
+  + premierCreneauLibre(rendezVous : List<RendezVous>, s : Specialite) : Creneau
+  + definirPositionCabinet(p : Position) : void
+  + renseignerAdresseCabinet(adresse : String) : void
   + consulterAgenda(rendezVous : List<RendezVous>) : List<RendezVous>
   + redigerOrdonnance(idPatient : UUID, medicaments : List<String>, analyses : List<String>, specialistes : Map<Medecin, String>) : Ordonnance
   + consulterResultatsAnalyses() : List<Ordonnance>
-  + exerce(specialite : String) : boolean
-  + recevoirPaiement(montant : double) : void
 }
 
-' US.MR.1-5
+class Position <<record>> {
+  latitude : double
+  longitude : double
+  + distanceVers(autre : Position) : double
+}
+
+' US.MR.1, 2, 4, 5
 class Moderateur {
-  + consulterDossiersEnAttente() : List<Medecin>
+  - statutsValidation : Map<UUID, Boolean>
+  - mentionsVerification : Map<UUID, String>
+  - motifsRefus : Map<UUID, String>
+  - contestations : Map<UUID, String>
+  - historiqueDecisions : List<String>
+  + consulterDossiersEnAttente(medecins : List<Medecin>) : List<Medecin>
   + consulterCertifications(m : Medecin) : List<String>
   + validerMedecin(m : Medecin, accepte : boolean, motif : String) : void
+  + estMedecinVerifie(m : Medecin) : boolean
+  + estMedecinConteste(m : Medecin) : boolean
+  + getStatutDossier(m : Medecin) : String
 }
 
 ' US.PH1-4
@@ -107,9 +142,13 @@ class Pharmaceutique {
   - nomPharmacie : String
   - adresse : String
   - stock : Map<String, Integer>
+  - specialites : Map<String, List<String>>
+  + renseignerPharmacie(nom : String, adresse : String) : void
   + configurerMedicament(nom : String, quantite : int, specialites : List<String>) : void
-  + consulterOrdonnance(id : long) : Ordonnance
+  + consulterOrdonnance(code : String) : Ordonnance
   + delivrer(o : Ordonnance, medicaments : List<String>) : void
+  + getMedicamentsEnRupture() : List<String>
+}
 }
 
 Utilisateur <|-- Patient
@@ -117,57 +156,53 @@ Utilisateur <|-- Medecin
 Utilisateur <|-- Moderateur
 Utilisateur <|-- Pharmaceutique
 Patient <|-- PatientSantePlus
+Utilisateur +-- Role
+Utilisateur "1" --> "0..*" Consentement
+Utilisateur ..> EmpreinteMotDePasse
+PatientSantePlus "1" *-- "0..*" Disponibilite
+Medecin "1" --> "0..1" Position : cabinet
+Moderateur ..> Medecin : valide / refuse
 
 ' ================= Spécialités =================
-' US.U.NI.5, US.M.02-04, US.M.12, US.MC, US.MD, US.MK
+package model.specialite {
+
+' US.U.NI.5, US.M.01, 03, 04
 class Specialite {
-  - libelle : String
-  - actif : boolean
-  - honoraires : BigDecimal
-  - premium : boolean
-  - disponibilites : List<Creneau>
   - {static} libellesDisponibles : List<String>
-  - {static} medicamentsAssocies : Map<String, List<String>>
+  - libelle : String
+  - disponibilites : List<Creneau>
+  - honoraires : BigDecimal
   + {static} listerLibelles() : List<String>
   + {static} creer(libelle : String) : Specialite
-  + setActif(actif : boolean) : void
-  + definirHonoraires(montant : BigDecimal) : void
-  + getHonoraires() : BigDecimal
   + ajouterDisponibilite(c : Creneau) : void
-  + getDisponibilites() : List<Creneau>
-  + capaciteParCreneau() : int
-  + estCompatible(medicament : String) : boolean
+  + definirHonoraires(montant : BigDecimal) : void
 }
 
 note top of Specialite
-  Sans spécificité dans le sujet = simple instance,
-  ex. libelle "Généraliste", "Chirurgien orthopédique",
-  "Chirurgien cardiaque".
+  Généraliste, Chirurgien orthopédique et
+  Chirurgien cardiaque : simples instances.
 end note
 
-class Cardiologue {
-  + proposerSuiviRythme(p : Patient, nbJours : int) : void
-  + programmerOperation(p : Patient, date : LocalDate) : void
-}
-class Dermatologue {
-  - orientation : String
-  + choisirOrientation(orientation : String) : void
-}
-class Kinesitherapeute {
-  - capacite : int
-  + capaciteParCreneau() : int
+class Cardiologue
+class Dermatologue
+class Kinesitherapeute
 }
 
 Specialite <|-- Cardiologue
 Specialite <|-- Dermatologue
 Specialite <|-- Kinesitherapeute
-
 Medecin "1" *-- "0..*" Specialite
 
 ' ================= Rendez-vous =================
+package model.rendezvous {
+
 class Creneau {
+  + {static} DUREE_CONSULTATION : int = 30
   - debut : LocalDateTime
   - fin : LocalDateTime
+  + {static} consultation(jour : LocalDate, heure : LocalTime) : Creneau
+  + chevauche(autre : Creneau) : boolean
+  + estAVenir() : boolean
 }
 
 enum StatutRdv {
@@ -178,77 +213,193 @@ enum StatutRdv {
   MANQUE
 }
 
-' US.P.S.5, US.P.S+.3, US.P.S+.7 (facture = RDV payé), US.M.16, US.M.19
+' US.P.S.4, 5, 8, US.P.S+.9, US.M.15, 16
 class RendezVous {
+  - id : UUID
+  - idPatient : UUID
+  - idMedecin : UUID
+  - nomMedecin : String
+  - specialite : String
   - creneau : Creneau
   - motif : String
   - statut : StatutRdv
-  - specialite : Specialite
-  - montantPaye : double
+  - montantPaye : BigDecimal
+  - montantDu : BigDecimal
+  - aDecider : boolean
   - bloqueJusquau : LocalDate
   - conteste : boolean
+  + annuler() : void
+  + estAVenir() : boolean
+  + occupe(c : Creneau) : boolean
+  + rendreSeanceDue(montant : BigDecimal) : void
+  + reglerSeanceDue() : void
+  + enregistrerPaiement(montant : BigDecimal) : void
   + signalerAnnulationTardive() : void
   + deciderBlocage(jusquau : LocalDate) : void
   + contester() : void
-  + valider() : void
-  + annuler() : void
-  + marquer(statut : StatutRdv) : void
+  + estBloquant() : boolean
 }
 
-' US.M.05, US.P.S.8
+' US.P.S.8 : une annulation tardive est signalée au médecin,
+' qui décide d'un blocage daté et contestable
 interface PolitiqueAnnulation {
   + appliquer(r : RendezVous) : void
   + getDescription() : String
 }
-class PolitiqueSeanceDue
-class PolitiqueBlocage
+class PolitiqueSeanceDue {
+  - delaiHeures : int
+  - montant : BigDecimal
+}
+class PolitiqueBlocage {
+  - delaiHeures : int
+}
+}
+
 PolitiqueAnnulation <|.. PolitiqueSeanceDue
 PolitiqueAnnulation <|.. PolitiqueBlocage
-
+PolitiqueAnnulation ..> RendezVous
+Specialite "1" *-- "0..*" Creneau : disponibilités
+RendezVous *-- "1" Creneau
+RendezVous --> "1" StatutRdv
 Patient "1" -- "0..*" RendezVous
 Medecin "1" -- "0..*" RendezVous
-Medecin "0..*" --> "1" PolitiqueAnnulation
 
-' ================= Ordonnance =================
-' US.M.09-13, US.M.17, US.MG.01, US.PH2-3, US.P.S+.7 (ordonnances + résultats)
+note bottom of PolitiqueAnnulation
+  Politique par défaut pour tous les médecins :
+  séance de 30 € due sous 24 h (RendezVousController).
+end note
+
+' ================= Ordonnance et partenaires =================
+package model.medical {
+
+' US.M.09, 10, 17, US.PH2-3
 class Ordonnance {
+  - {static} ORDONNANCES : Map<Long, Ordonnance>
+  - id : long
+  - code : String
   - idPatient : UUID
+  - idMedecin : UUID
   - date : LocalDate
-  - specialitePrescripteur : Specialite
   - medicaments : List<String>
   - medicamentsDelivres : List<String>
-  - specialistes : List<String>
-  - idMedecin : UUID
   - analyses : List<String>
   - resultatsAnalyses : List<String>
-  - parcoursOrdonne : boolean
+  - specialistes : List<String>
+  + {static} trouver(id : long) : Ordonnance
+  + {static} trouverParCode(code : String) : Ordonnance
+  + {static} toutes() : List<Ordonnance>
   + ajouterMedicament(nom : String) : boolean
-  + ajouterSpecialiste(m : Medecin, specialite : String) : void
-  + getSpecialistes() : List<String>
   + ajouterAnalyse(type : String) : void
-  + getAnalyses() : List<String>
+  + ajouterSpecialiste(m : Medecin, specialite : String) : void
   + ajouterResultat(analyse : String, resultat : String) : void
-  + getResultatsAnalyses() : List<String>
-  + definirParcours(ordonne : boolean) : void
-  + demanderPassageInfirmier(c : CabinetInfirmier) : void
+  + marquerDelivre(nom : String) : void
+  + estDelivree() : boolean
+  + estPartiellementDelivree() : boolean
+}
+
+' US.M.10
+class LaboratoireAnalyse {
+  - nom : String
+  + deposerResultat(o : Ordonnance, analyse : String, resultat : String) : void
+}
+
+class CabinetInfirmier
 }
 
 Patient "1" -- "0..*" Ordonnance
-Medecin "1" -- "0..*" Ordonnance
-
-' ================= Partenaires =================
-' US.M.10-11 : le dépôt ajoute le résultat à l'ordonnance et notifie le médecin
-class LaboratoireAnalyse {
-  - nom : String
-  - adresse : String
-  + deposerResultat(o : Ordonnance, analyse : String, resultat : String) : void
-}
-class CabinetInfirmier {
-  - nom : String
-  - adresse : String
-}
-
+Medecin "1" -- "0..*" Ordonnance : prescrit
+Ordonnance ..> Medecin : spécialistes à consulter
 LaboratoireAnalyse ..> Ordonnance : dépose les résultats
-Ordonnance "0..*" --> "0..1" CabinetInfirmier : passage infirmier
+Pharmaceutique ..> Ordonnance : délivre (code aléatoire)
+
+' ================= Paiement =================
+package model.paiement {
+interface Paiement {
+  + payer(montant : BigDecimal) : void
+}
+class PaiementSimule
+}
+
+Paiement <|.. PaiementSimule
+Patient ..> Paiement
+PatientSantePlus ..> Paiement
+
+note as N2
+  <b>Prévu par le sujet, pas encore codé</b>
+  Utilisateur : notifications (US.M.11), mot de passe oublié
+  Patient : notation des médecins
+  PatientSantePlus : parcours de soins généré depuis l'ordonnance
+  Medecin : n° RPPS, choix de la politique d'annulation (US.M.05),
+    coordonnées bancaires, premium
+  Specialite : activation, premium, médicaments associés ;
+    Cardiologue (suivi, opération), Dermatologue (orientation),
+    Kinesitherapeute (capacité par créneau)
+  Ordonnance : parcours ordonné, passage infirmier
+  CabinetInfirmier, adresse du LaboratoireAnalyse
+end note
+
+@enduml
+
+@startuml DoctoPasLibre-architecture
+skinparam shadowing false
+set separator none
+hide empty members
+title DoctoPasLibre - Architecture MVC et persistance
+
+package view {
+  class Fenetre <<Swing>>
+  class AccueilView
+  class PatientView
+  class RendezVousView
+  class PharmacieView
+  class ModerateurView
+}
+
+package controller {
+  class AccueilController
+  class UtilisateurController
+  class MedecinController
+  class PatientController
+  class RendezVousController
+  class RechercheMedecinController
+  class PharmacieController
+  class ModerateurController
+  class LaboratoireController
+}
+
+package persistence {
+  class JsonStorage <<utilisateurs.json>>
+  class RendezVousStorage <<rendezvous.txt>>
+  class OrdonnanceStorage <<ordonnances.json>>
+  class ModerationStorage <<decisions.txt>>
+  class StockStorage <<stocks pharmacies>>
+  class BaseMedicaments <<base publique>>
+}
+
+package model {
+}
+
+class Main
+
+Main ..> AccueilController : démarre
+Main ..> Fenetre
+AccueilController ..> UtilisateurController
+AccueilController ..> MedecinController
+AccueilController ..> PatientController
+AccueilController ..> PharmacieController
+AccueilController ..> ModerateurController
+AccueilController ..> LaboratoireController
+PatientController ..> RendezVousController
+PatientController ..> RechercheMedecinController
+
+controller ..> view
+controller ..> model
+controller ..> persistence
+persistence ..> model
+view ..> Fenetre
+
+note bottom of persistence
+  Fichiers dans data/ : jamais commités (données personnelles et de santé).
+end note
 
 @enduml
