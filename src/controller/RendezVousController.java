@@ -162,9 +162,11 @@ public class RendezVousController {
         if (rdv.getMontantDu().compareTo(BigDecimal.ZERO) > 0) {
             vue.afficherMessage("Annulation tardive : la séance de " + rdv.getMontantDu()
                     + " € est due. Vous devrez la payer avant de reprendre rendez-vous avec ce médecin.");
-        } else if (rdv.estBloquant()) {
-            vue.afficherMessage("Annulation tardive : ce médecin ne vous acceptera plus en rendez-vous.");
-        } else {
+        }
+        if (rdv.estADecider()) {
+            vue.afficherMessage("Le médecin est prévenu : il pourra vous bloquer jusqu'à une date qu'il fixe."
+                    + " Vous pourrez contester ce blocage.");
+        } else if (rdv.getMontantDu().compareTo(BigDecimal.ZERO) == 0) {
             vue.afficherMessage("Annulation dans les délais : rien à payer.");
         }
     }
@@ -176,7 +178,19 @@ public class RendezVousController {
                 continue; // un rendez-vous avec un autre médecin ne compte pas
             }
             if (rdv.estBloquant()) {
-                vue.afficherMessage("Ce médecin vous a bloqué après une annulation tardive.");
+                vue.afficherMessage("Bloqué jusqu'au " + rdv.getBloqueJusquau().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + " par ce médecin, après une annulation tardive.");
+                if (rdv.estConteste()) {
+                    vue.afficherMessage("Votre contestation est en attente de réponse du médecin.");
+                } else if (vue.confirmer("Contester ce blocage ?")) {
+                    rdv.contester();
+                    try {
+                        stockage.enregistrer(rdv);
+                        vue.afficherMessage("Contestation envoyée au médecin.");
+                    } catch (IOException erreur) {
+                        vue.afficherMessage("Impossible d'enregistrer la contestation : " + erreur.getMessage());
+                    }
+                }
                 return false;
             }
             if (rdv.getMontantDu().compareTo(BigDecimal.ZERO) > 0) {
