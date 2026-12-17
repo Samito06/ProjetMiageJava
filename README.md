@@ -38,6 +38,8 @@ L’option publique **6. Consulter la fiche d’un médecin** affiche ses spéci
 
 Le médecin (ordonnance) et la pharmacie (stock) choisissent les médicaments dans `ressources/CIS_bdpm.txt` : tapez quelques mots, par exemple `doliprane 1000`, puis le numéro du médicament. Seuls les médicaments commercialisés sont proposés. À la pharmacie, on délivre par numéro (`1,2` ou `tout`).
 
+Le fichier n’est pas dans le dépôt Git. Avant de lancer l’application, téléchargez-le une fois : sur https://base-donnees-publique.medicaments.gouv.fr/telechargement, choisissez le **fichier des spécialités** `CIS_bdpm.txt`, puis placez-le dans le dossier `ressources/` du projet (`ressources/CIS_bdpm.txt`). Sans ce fichier, le médecin et la pharmacie ne peuvent pas ajouter de médicaments.
+
 Source : base de données publique des médicaments, https://base-donnees-publique.medicaments.gouv.fr (ANSM, HAS, UNCAM), fichier `CIS_bdpm.txt` téléchargé le 17/12/2026, non modifié.
 
 ## Ajouter une user story
