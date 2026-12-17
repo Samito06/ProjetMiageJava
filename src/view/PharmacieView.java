@@ -57,10 +57,11 @@ public class PharmacieView {
 
     // US.PH2 : seulement les medicaments, jamais le motif ni le dossier du patient
     public void afficherOrdonnance(Ordonnance o) {
-        System.out.println("--- Ordonnance n°" + o.getId() + " ---");
-        for (String medicament : o.getMedicaments()) {
-            String etat = o.estDelivre(medicament) ? "délivré" : "à délivrer";
-            System.out.println("- " + medicament + " (" + etat + ")");
+        System.out.println("--- Ordonnance " + o.getCode() + " du " + o.getDate() + " ---");
+        List<String> medicaments = o.getMedicaments();
+        for (int i = 0; i < medicaments.size(); i++) {
+            String etat = o.estDelivre(medicaments.get(i)) ? "délivré" : "à délivrer";
+            System.out.println((i + 1) + ". " + medicaments.get(i) + " (" + etat + ")");
         }
         if (o.estDelivree()) {
             System.out.println("Statut : délivrée");
@@ -69,6 +70,23 @@ public class PharmacieView {
         } else {
             System.out.println("Statut : à délivrer");
         }
+    }
+
+    // Renvoie l'indice choisi (0 pour le premier), ou -1 si annulé ou invalide.
+    public int choisir(String titre, List<String> elements) {
+        console.afficherListeNumerotee(titre, elements);
+        try {
+            int numero = Integer.parseInt(demanderTexte("Numéro"));
+            if (numero >= 1 && numero <= elements.size()) {
+                return numero - 1;
+            }
+            if (numero != 0) {
+                afficherMessage("Numéro invalide.");
+            }
+        } catch (NumberFormatException erreur) {
+            afficherMessage("Numéro invalide.");
+        }
+        return -1;
     }
 
     public void afficherMessage(String message) {

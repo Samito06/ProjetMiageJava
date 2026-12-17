@@ -25,7 +25,8 @@ public class LaboratoireController {
     public void deposerResultat() {
         try {
             LaboratoireAnalyse laboratoire = new LaboratoireAnalyse(vue.demanderTexte("Nom du laboratoire"));
-            Ordonnance ordonnance = Ordonnance.trouver(Long.parseLong(vue.demanderTexte("Numéro de l'ordonnance").strip()));
+            // Le laboratoire n'ouvre l'ordonnance qu'avec le code donné par le patient.
+            Ordonnance ordonnance = Ordonnance.trouverParCode(vue.demanderTexte("Code de l'ordonnance (donné par le patient)"));
             if (ordonnance == null || ordonnance.getAnalyses().isEmpty()) {
                 vue.afficherMessage("Aucune analyse prescrite sur cette ordonnance.");
                 return;

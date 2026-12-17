@@ -8,6 +8,7 @@ import java.util.NoSuchElementException;
 
 import model.medical.Ordonnance;
 import model.utilisateur.Pharmaceutique;
+import persistence.BaseMedicaments;
 import persistence.OrdonnanceStorage;
 import persistence.StockStorage;
 import view.PharmacieView;
@@ -61,10 +62,13 @@ public class PharmacieController {
         return false;
     }
 
-    // US.PH1
+    // US.PH1 : le médicament est choisi dans la base publique des médicaments (dossier juridique, rubrique m).
     private void configurerMedicament() {
         try {
-            String nom = vue.demanderTexte("Nom du médicament");
+            String nom = choisirDansLaBase();
+            if (nom == null) {
+                return;
+            }
             int quantite = Integer.parseInt(vue.demanderTexte("Quantité en stock"));
             List<String> specialites = vue.demanderListe("Spécialités concernées (séparées par des virgules)");
             pharmacie.configurerMedicament(nom, quantite, specialites);
@@ -75,6 +79,28 @@ public class PharmacieController {
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         }
+    }
+
+    // Recherche par mots ("doliprane 1000"), puis choix dans la liste ; null si annulé ou introuvable.
+    private String choisirDansLaBase() {
+        BaseMedicaments base;
+        try {
+            base = BaseMedicaments.officielle();
+        } catch (IOException erreur) {
+            vue.afficherMessage("Base publique des médicaments introuvable (" + BaseMedicaments.FICHIER + ").");
+            return null;
+        }
+        String recherche = vue.demanderTexte("Médicament à rechercher (ex. doliprane 1000)");
+        if (recherche.isBlank()) {
+            return null;
+        }
+        List<String> trouves = base.rechercher(recherche, 20);
+        if (trouves.isEmpty()) {
+            vue.afficherMessage("Aucun médicament de la base publique ne correspond à « " + recherche + " ».");
+            return null;
+        }
+        int numero = vue.choisir("Médicaments trouvés (20 au plus, précisez la recherche si besoin)", trouves);
+        return numero < 0 ? null : trouves.get(numero);
     }
 
     // US.PH2
@@ -96,14 +122,29 @@ public class PharmacieController {
             vue.afficherMessage("Cette ordonnance a déjà été entièrement délivrée.");
             return;
         }
-        List<String> medicaments = vue.demanderListe("Médicaments à délivrer (séparés par des virgules, ou « tout »)");
-        if (medicaments.size() == 1 && medicaments.get(0).equalsIgnoreCase("tout")) {
-            medicaments = new ArrayList<>();
-            for (String nom : ordonnance.getMedicaments()) {
+        // On choisit par numéro : les noms officiels contiennent souvent des virgules.
+        List<String> choix = vue.demanderListe("Numéros des médicaments à délivrer (ex. 1,3) ou « tout »");
+        List<String> prescrits = ordonnance.getMedicaments();
+        List<String> medicaments = new ArrayList<>();
+        if (choix.size() == 1 && choix.get(0).equalsIgnoreCase("tout")) {
+            for (String nom : prescrits) {
                 if (!ordonnance.estDelivre(nom)) {
                     medicaments.add(nom);
                 }
             }
+        } else {
+            for (String numero : choix) {
+                try {
+                    medicaments.add(prescrits.get(Integer.parseInt(numero) - 1));
+                } catch (NumberFormatException | IndexOutOfBoundsException erreur) {
+                    vue.afficherMessage("Numéro invalide : " + numero);
+                    return;
+                }
+            }
+        }
+        if (medicaments.isEmpty()) {
+            vue.afficherMessage("Aucun médicament choisi.");
+            return;
         }
         try {
             pharmacie.delivrer(ordonnance, medicaments);
@@ -126,10 +167,7 @@ public class PharmacieController {
 
     private Ordonnance demanderOrdonnance() {
         try {
-            long numero = Long.parseLong(vue.demanderTexte("Numéro de l'ordonnance"));
-            return pharmacie.consulterOrdonnance(numero);
-        } catch (NumberFormatException erreur) {
-            vue.afficherMessage("Le numéro doit être un nombre.");
+            return pharmacie.consulterOrdonnance(vue.demanderTexte("Code de l'ordonnance (donné par le patient)"));
         } catch (IllegalArgumentException erreur) {
             vue.afficherMessage(erreur.getMessage());
         }

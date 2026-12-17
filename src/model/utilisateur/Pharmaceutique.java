@@ -48,8 +48,8 @@ public class Pharmaceutique extends Utilisateur {
         if (nom.isEmpty()) {
             throw new IllegalArgumentException("Le nom du médicament est obligatoire.");
         }
-        if (nom.contains(";") || nom.contains(",")) {
-            throw new IllegalArgumentException("Le nom du médicament ne doit pas contenir ; ou ,");
+        if (nom.contains(";")) {   // ; sépare les colonnes du fichier de stock
+            throw new IllegalArgumentException("Le nom du médicament ne doit pas contenir ;");
         }
         if (quantite < 0) {
             throw new IllegalArgumentException("La quantité ne peut pas être négative.");
@@ -58,12 +58,13 @@ public class Pharmaceutique extends Utilisateur {
         specialites.put(nom, new ArrayList<>(specialitesConcernees));
     }
 
-    // US.PH2 : retrouver l'ordonnance que le patient presente (il donne son numero).
+    // US.PH2 : retrouver l'ordonnance que le patient presente (il donne son code secret).
+    // Avec un code aléatoire, une pharmacie ne peut pas ouvrir les ordonnances des autres patients.
     // La pharmacie ne lit ensuite que getMedicaments() : jamais le motif ni le dossier du patient.
-    public Ordonnance consulterOrdonnance(long id) {
-        Ordonnance ordonnance = Ordonnance.trouver(id);
+    public Ordonnance consulterOrdonnance(String code) {
+        Ordonnance ordonnance = Ordonnance.trouverParCode(code);
         if (ordonnance == null) {
-            throw new IllegalArgumentException("Aucune ordonnance ne porte ce numéro.");
+            throw new IllegalArgumentException("Aucune ordonnance ne correspond à ce code.");
         }
         return ordonnance;
     }

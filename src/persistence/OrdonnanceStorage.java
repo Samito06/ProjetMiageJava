@@ -23,7 +23,8 @@ public class OrdonnanceStorage {
             + "\"analyses\": (?<analyses>" + JsonStorage.LISTE + "), "
             + "\"specialistes\": (?<specialistes>" + JsonStorage.LISTE + ")"
             + "(?:, \"idMedecin\": \"(?<medecin>[0-9a-f-]+)\")?"
-            + "(?:, \"resultatsAnalyses\": (?<resultats>" + JsonStorage.LISTE + "))?\\}");
+            + "(?:, \"resultatsAnalyses\": (?<resultats>" + JsonStorage.LISTE + "))?"
+            + "(?:, \"code\": \"(?<code>[A-Z0-9-]+)\")?\\}");
     private final Path fichier;
 
     public OrdonnanceStorage(Path fichier) {
@@ -39,7 +40,8 @@ public class OrdonnanceStorage {
                     + ", \"analyses\": " + JsonStorage.ecrireListe(o.getAnalyses())
                     + ", \"specialistes\": " + JsonStorage.ecrireListe(o.getSpecialistes())
                     + (o.getIdMedecin() == null ? "" : ", \"idMedecin\": \"" + o.getIdMedecin() + "\"")
-                    + ", \"resultatsAnalyses\": " + JsonStorage.ecrireListe(o.getResultatsAnalyses()) + "}");
+                    + ", \"resultatsAnalyses\": " + JsonStorage.ecrireListe(o.getResultatsAnalyses())
+                    + ", \"code\": \"" + o.getCode() + "\"}");
         }
         Files.createDirectories(fichier.getParent());
         Files.writeString(fichier, "[\n" + String.join(",\n", lignes) + "\n]\n");
@@ -53,7 +55,7 @@ public class OrdonnanceStorage {
         Matcher lecteur = ORDONNANCE.matcher(Files.readString(fichier));
         while (lecteur.find()) {
             String medecin = lecteur.group("medecin"); // absent dans les ordonnances d'avant US.M.10
-            Ordonnance.restaurer(Long.parseLong(lecteur.group("id")), UUID.fromString(lecteur.group("patient")),
+            Ordonnance.restaurer(Long.parseLong(lecteur.group("id")), lecteur.group("code"), UUID.fromString(lecteur.group("patient")),
                     medecin == null ? null : UUID.fromString(medecin), LocalDate.parse(lecteur.group("date")),
                     JsonStorage.lireListe(lecteur.group("medicaments")), JsonStorage.lireListe(lecteur.group("delivres")), JsonStorage.lireListe(lecteur.group("analyses")),
                     JsonStorage.lireListe(lecteur.group("specialistes")), JsonStorage.lireListe(lecteur.group("resultats")));

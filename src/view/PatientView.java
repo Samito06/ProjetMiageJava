@@ -105,7 +105,8 @@ public class PatientView {
             System.out.println("Aucune ordonnance pour l'instant.");
         }
         for (Ordonnance ordonnance : ordonnances) {
-            System.out.println("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate());
+            System.out.println("Ordonnance n°" + ordonnance.getId() + " du " + ordonnance.getDate()
+                    + " (code à montrer en pharmacie : " + ordonnance.getCode() + ")");
             for (String medicament : ordonnance.getMedicaments()) {
                 String etat = ordonnance.estDelivre(medicament) ? " (délivré)" : " (à retirer en pharmacie)";
                 System.out.println("  - " + medicament + etat);

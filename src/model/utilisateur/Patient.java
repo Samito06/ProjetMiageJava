@@ -48,7 +48,8 @@ public class Patient extends Utilisateur {
         for (Ordonnance ordonnance : Ordonnance.toutes()) {
             if (getId().equals(ordonnance.getIdPatient())) {
                 donnees.append("- Ordonnance ").append(ordonnance.getId())
-                        .append(" du ").append(ordonnance.getDate()).append('\n');
+                        .append(" du ").append(ordonnance.getDate())
+                        .append(" (code : ").append(ordonnance.getCode()).append(")\n");
                 donnees.append("  Médicaments : ").append(ordonnance.getMedicaments()).append('\n');
                 donnees.append("  Médicaments délivrés : ").append(ordonnance.getMedicamentsDelivres()).append('\n');
                 donnees.append("  Spécialistes : ").append(ordonnance.getSpecialistes()).append('\n');

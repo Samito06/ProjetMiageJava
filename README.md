@@ -34,6 +34,12 @@ L’espace patient propose la même recherche avec **p**, et la recherche par sp
 
 L’option publique **6. Consulter la fiche d’un médecin** affiche ses spécialités, ses honoraires et le prochain créneau libre par spécialité.
 
+## Base publique des médicaments
+
+Le médecin (ordonnance) et la pharmacie (stock) choisissent les médicaments dans `ressources/CIS_bdpm.txt` : tapez quelques mots, par exemple `doliprane 1000`, puis le numéro du médicament. Seuls les médicaments commercialisés sont proposés. À la pharmacie, on délivre par numéro (`1,2` ou `tout`).
+
+Source : base de données publique des médicaments, https://base-donnees-publique.medicaments.gouv.fr (ANSM, HAS, UNCAM), fichier `CIS_bdpm.txt` téléchargé le 17/12/2026, non modifié.
+
 ## Ajouter une user story
 
 1. Compléter les objets et les règles dans `src/model/`.
