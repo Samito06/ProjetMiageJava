@@ -53,6 +53,7 @@ public class AccueilView {
             System.out.println("9. Mes résultats d'analyses");
             System.out.println("10. Consulter mon agenda");
             System.out.println("11. Annulations tardives et blocages");
+            System.out.println("12. Statut de validation / Contester un refus");
         }
         System.out.println("0. Quitter");
         return lireChoix();

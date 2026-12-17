@@ -15,6 +15,7 @@ public class Moderateur extends Utilisateur {
     private final Map<UUID, Boolean> statutsValidation = new HashMap<>();
     private final Map<UUID, String> mentionsVerification = new HashMap<>();
     private final Map<UUID, String> motifsRefus = new HashMap<>();
+    private final Map<UUID, String> contestations = new HashMap<>();
     private final List<String> historiqueDecisions = new ArrayList<>();
 
     public Moderateur(UUID id, String nom, String prenom, LocalDate dateNaissance, String email) {
@@ -29,20 +30,22 @@ public class Moderateur extends Utilisateur {
         return medecin.getCertifications();
     }
 
-    // US.MR.4 : consulter les dossiers médecins en attente de vérification, dans un ordre organisé.
+    // US.MR.4 : consulter les dossiers médecins en attente (ou contestés), dans un ordre organisé.
     public List<Medecin> consulterDossiersEnAttente(List<Medecin> medecins) {
         if (medecins == null) {
             throw new IllegalArgumentException("La liste des médecins ne peut pas être null.");
         }
         List<Medecin> enAttente = new ArrayList<>();
         for (Medecin medecin : medecins) {
-            if (medecin != null && !statutsValidation.containsKey(medecin.getId())) {
+            if (medecin != null
+                    && (!statutsValidation.containsKey(medecin.getId()) || contestations.containsKey(medecin.getId()))) {
                 enAttente.add(medecin);
             }
         }
-        // D'abord les dossiers ayant déjà fourni un document, puis ordre alphabétique (nom, prénom)
+        // D'abord les dossiers contestés, puis ceux qui ont fourni un document, puis ordre alphabétique
         enAttente.sort(Comparator
-                .comparing((Medecin m) -> m.getCertifications().isEmpty())
+                .comparing((Medecin m) -> !estMedecinConteste(m))
+                .thenComparing((Medecin m) -> m.getCertifications().isEmpty())
                 .thenComparing(Medecin::getNom, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(Medecin::getPrenom, String.CASE_INSENSITIVE_ORDER));
         return enAttente;
@@ -64,10 +67,13 @@ public class Moderateur extends Utilisateur {
             if (medecin.getCertifications().isEmpty()) {
                 throw new IllegalArgumentException("Impossible de valider : aucun document fourni.");
             }
+            // RGPD : garder "vérifié le <date> par <modérateur>" puis supprimer les diplômes
             String mention = "vérifié le " + date + " par " + getPrenom() + " " + getNom();
             statutsValidation.put(idMedecin, true);
             mentionsVerification.put(idMedecin, mention);
             motifsRefus.remove(idMedecin);
+            contestations.remove(idMedecin);
+            medecin.supprimerCertifications();
             historiqueDecisions.add(date + " - Accepté (" + idMedecin + ")");
         } else {
             if (motif == null || motif.isBlank()) {
@@ -77,6 +83,7 @@ public class Moderateur extends Utilisateur {
             statutsValidation.put(idMedecin, false);
             mentionsVerification.remove(idMedecin);
             motifsRefus.put(idMedecin, motifPropre);
+            contestations.remove(idMedecin);
             historiqueDecisions.add(date + " - Refusé (" + idMedecin + ") : " + motifPropre);
         }
     }
@@ -88,9 +95,16 @@ public class Moderateur extends Utilisateur {
         return Boolean.TRUE.equals(statutsValidation.get(medecin.getId()));
     }
 
+    public boolean estMedecinConteste(Medecin medecin) {
+        return medecin != null && contestations.containsKey(medecin.getId());
+    }
+
     public String getStatutDossier(Medecin medecin) {
         if (medecin == null || !statutsValidation.containsKey(medecin.getId())) {
             return "En attente";
+        }
+        if (contestations.containsKey(medecin.getId())) {
+            return "Contesté";
         }
         return Boolean.TRUE.equals(statutsValidation.get(medecin.getId())) ? "Validé" : "Refusé";
     }
@@ -103,12 +117,17 @@ public class Moderateur extends Utilisateur {
         return medecin == null ? null : motifsRefus.get(medecin.getId());
     }
 
+    public String getContestation(Medecin medecin) {
+        return medecin == null ? null : contestations.get(medecin.getId());
+    }
+
     public List<String> getHistoriqueDecisions() {
         return Collections.unmodifiableList(historiqueDecisions);
     }
 
     public void chargerDecision(UUID idMedecin, boolean accepte, String detail) {
         statutsValidation.put(idMedecin, accepte);
+        contestations.remove(idMedecin);
         if (accepte) {
             mentionsVerification.put(idMedecin, detail);
             motifsRefus.remove(idMedecin);
@@ -116,6 +135,13 @@ public class Moderateur extends Utilisateur {
             motifsRefus.put(idMedecin, detail);
             mentionsVerification.remove(idMedecin);
         }
+    }
+
+    public void chargerContestation(UUID idMedecin, String motifRefus, String messageContestation) {
+        statutsValidation.put(idMedecin, false);
+        mentionsVerification.remove(idMedecin);
+        motifsRefus.put(idMedecin, motifRefus);
+        contestations.put(idMedecin, messageContestation);
     }
 
     public Map<UUID, Boolean> getStatutsValidation() {
@@ -128,5 +154,9 @@ public class Moderateur extends Utilisateur {
 
     public Map<UUID, String> getMotifsRefus() {
         return Collections.unmodifiableMap(motifsRefus);
+    }
+
+    public Map<UUID, String> getContestations() {
+        return Collections.unmodifiableMap(contestations);
     }
 }
